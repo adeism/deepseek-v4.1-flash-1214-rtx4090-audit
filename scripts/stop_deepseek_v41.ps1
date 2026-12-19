@@ -47,3 +47,4 @@ do {
 $alive = Get-Process -Id $serverPid -ErrorAction SilentlyContinue
 if (-not $alive) { Remove-Item $pidPath -ErrorAction SilentlyContinue }
 Write-Host ("stopped={0} port_busy={1} vram_used_mib={2}" -f (-not $alive), [bool]$portBusy, $vram) -ForegroundColor Green
+exit 0

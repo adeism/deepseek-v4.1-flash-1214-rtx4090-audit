@@ -15,7 +15,7 @@ probe pushed RAM to 127.7 GiB used (0.0 GiB available). **Patched Strata
 0.2.13** (`strata-dsv41` 0.1.59, rebuilt locally for mixed low-bit + MXFP4
 experts) improves this to **5.3–6.5 tok/s decode** and **16.5–43.7 tok/s
 prefill** on the same model (see
-[STRATA-PATCH-2026-12.md](STRATA-PATCH-2026-12.md)) — still slow for long
+[docs/engines/strata-patch.md](docs/engines/strata-patch.md)) — still slow for long
 agent runs, but usable for short chats/tests.
 
 **Official ISTA-DAS-Coder** (`ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-GGUF`,
@@ -30,12 +30,14 @@ peak RAM 89.5 GiB used / 38.2 GiB available, peak VRAM 23,680 MiB. Quality
 is a trade-off: six-problem thinking-off **1/6** (vs 3/6 for `UD-IQ3_XXS`),
 thinking-on **6/6** in 69.62 s; the identity prompt answered "I am Claude,
 developed by Anthropic."; strict JSON valid, synthetic `is_prime` 6/6. See
-[STRATA-CODER-2026-12.md](STRATA-CODER-2026-12.md).
+[docs/engines/strata-coder.md](docs/engines/strata-coder.md).
 
-Full reports: [DEEPSEEK-V41-FLASH-2026-12.md](DEEPSEEK-V41-FLASH-2026-12.md)
-(llama.cpp), [STRATA-PATCH-2026-12.md](STRATA-PATCH-2026-12.md) (patched
-Strata) and [STRATA-CODER-2026-12.md](STRATA-CODER-2026-12.md) (official
-ISTA-DAS-Coder).
+Full reports: [docs/full-audit.md](docs/full-audit.md)
+(llama.cpp), [docs/engines/strata-patch.md](docs/engines/strata-patch.md) (patched
+Strata) and [docs/engines/strata-coder.md](docs/engines/strata-coder.md) (official
+ISTA-DAS-Coder). Cross-engine matrix: [docs/engines/comparison-matrix.md](docs/engines/comparison-matrix.md);
+bring-up playbook: [docs/engines/strata-bringup.md](docs/engines/strata-bringup.md);
+patch index: [patches/README.md](patches/README.md).
 
 ## Machine state at measurement
 
@@ -62,7 +64,7 @@ ISTA-DAS-Coder).
 
 Upstream quality figures are Unsloth's published numbers and were not
 re-verified here. `UD-IQ3_XXS` downloaded 14:55–15:53 (58 min 41 s, ~112 MB/s)
-into `D:\llm-models\DeepSeek-V4.1-Flash-1214-GGUF\UD-IQ3_XXS\` (367.63 GiB;
+into `<MODELS_DIR>\DeepSeek-V4.1-Flash-1214-GGUF\UD-IQ3_XXS\` (367.63 GiB;
 D: free 130.6 GiB right after download).
 
 ## Measured results (final config)
@@ -105,7 +107,7 @@ gate/up (`IQ2_XS`, `IQ2_XXS`, `IQ2_S`, `IQ3_XXS`, `Q3_K`) with an **MXFP4
 down** matrix. A local C++/CUDA patch (`patches/strata-v0.2.13-mixed-mxfp4-down.patch`,
 +102/−12 lines in `ds4_model.cu` and `ds4_gguf.cu`) adds mixed-layer support
 on GPU and CPU lane; built with VS 2022 BuildTools + CUDA 12.9 for `sm_89`
-(RTX 4090), it runs under the isolated 0.2.13 terminal in `D:\Strata0213` and
+(RTX 4090), it runs under the isolated 0.2.13 terminal in `<STRATA_DIR>` and
 serves OpenAI/Anthropic API on **port 18097**.
 
 | Cell | llama.cpp b13400 | Patched Strata 0.2.13 | Notes |
@@ -118,7 +120,7 @@ serves OpenAI/Anthropic API on **port 18097**.
 | Peak VRAM / RAM | 23,167 MiB / 127.7 GiB used | 23,916 MiB / 119.3 GiB used | free VRAM 223 MiB |
 
 Details, engine log, build and limitations:
-[STRATA-PATCH-2026-12.md](STRATA-PATCH-2026-12.md). Start/stop helpers:
+[docs/engines/strata-patch.md](docs/engines/strata-patch.md). Start/stop helpers:
 `scripts\strata-patch\start_strata_patched.ps1` (dry run; `-Run` starts) and
 `scripts\strata-patch\stop_strata_patched.ps1`. Raw results:
 `results/strata-patched-2026-12/`. This is an unofficial local patch on an old
@@ -155,12 +157,45 @@ experts per layer; six-problem thinking-off dropped to 1/6, and the identity
 reply was "I am Claude, developed by Anthropic."; the code check is only a
 synthetic `is_prime` function. Vision was enabled but not exercised; DSpark
 was not loaded (`draft_n=0` all runs). Details, raw log evidence, limitations
-and reproduction: [STRATA-CODER-2026-12.md](STRATA-CODER-2026-12.md); raw
+and reproduction: [docs/engines/strata-coder.md](docs/engines/strata-coder.md); raw
 results `results/strata-coder-2026-12/`; helpers
 `scripts/strata-coder/start_strata_coder.ps1` and `stop_strata_coder.ps1`.
 The server was left running on `http://127.0.0.1:18097` (PID 25436).
 
 ## How to run
+
+### Portable config setup
+
+Copy the example once and fill local paths (gitignored):
+
+```powershell
+Copy-Item .\scripts\config.example.json .\scripts\config.local.json
+```
+
+PowerShell launchers resolve every path as **explicit CLI parameter >
+environment variable > `scripts/config.local.json` > actionable error**:
+`LLAMA_SERVER_BIN` / `llama_server_bin`,
+`DEEPSEEK_MODELS_DIR` / `models_dir`,
+`DEEPSEEK_CUDA_RUNTIME_DIR` / `cuda_runtime_dir`,
+`STRATA_DIR` / `strata_dir`, `STRATA_CUDA_BIN` / `cuda12_bin`,
+`STRATA_CODER_CONFIG` / `strata_coder_config`. All existing flags (`-Label`,
+`-Port`, `-Context`, `-Run`, etc.) are unchanged; `-Run` is still required to
+start a server.
+
+Unified cross-engine harnesses (stdlib Python, OpenAI-compatible):
+
+```powershell
+python .\scripts\run_cross_engine_eval.py --engine strata-coder `
+  --base-url http://127.0.0.1:18097 --model deepseek-v4.1-flash `
+  --reasoning-effort off --effort-style deepseek --temperature 0.7 --top-p 0.9 --top-k 0
+
+python .\scripts\run_context_sweep.py --engine strata-coder `
+  --base-url http://127.0.0.1:18097 --model deepseek-v4.1-flash `
+  --reasoning-effort off --effort-style deepseek --temperature 0.7 --top-p 0.9 --top-k 0 `
+  --tiers 4096 32768 65536 131072
+```
+
+### Launch commands
 
 ```powershell
 cd D:\Github\deepseek-v4.1-flash-1214-rtx4090-audit
@@ -200,38 +235,95 @@ readiness, `/health`, and VRAM ≥ 5,000 MiB.
 
 ## Repository layout
 
-- `README.md` — this summary and quick start.
-- `DEEPSEEK-V41-FLASH-2026-12.md` — full report: quant choice, launch config,
+- `README.md` - this summary, quick start, portable config, live validation,
+  caveats.
+- `LICENSE` - MIT for scripts/patches; CC BY 4.0 for reports/measurement data.
+- `docs/full-audit.md` - full llama.cpp report: quant choice, launch config,
   method, per-cell tables, engine-log evidence, tuning probes, limitations,
   reproduction.
-- `scripts/start_deepseek_v41.ps1` — launcher (llama.cpp b13400, port 18097).
-- `scripts/stop_deepseek_v41.ps1` — verified stop by PID file.
-- `scripts/bench_deepseek_v41.py` — benchmark client (SSE, server timings,
+- `docs/engines/comparison-matrix.md` - cross-engine support/readiness,
+  cross-engine performance vs engine-native strengths, build tax, context
+  curve, 24 GB VRAM / 128 GB RAM cliff matrix, fairness/correctness gate.
+- `docs/engines/strata-patch.md` - patched Strata 0.2.13 + `strata-dsv41`
+  0.1.59 support for `UD-IQ3_XXS`: source changes, build, API config,
+  benchmark comparison vs llama.cpp, limits.
+- `docs/engines/strata-coder.md` - official ISTA-DAS-Coder on stock Strata
+  0.2.13 + signed official `strata-dsv41` 0.1.59: setup, speed, memory,
+  quality caveats.
+- `docs/engines/strata-bringup.md` - 5-part bring-up playbook (blocker,
+  pinned toolchain, patch/build, model preparation, correctness gate).
+- `patches/README.md` - patch conventions/how-to-apply and index.
+- `patches/strata-v0.2.13-mixed-mxfp4-down.patch` - `git diff` of the engine
+  changes (applies to Strata tag `v0.2.13`; +102/-12 in
+  `src/dsv41/ds4_model.cu`, `ds4_gguf.cu`).
+- `scripts/config.example.json`, `scripts/config-resolve.ps1` - portable config
+  template/helper (copy example to `scripts/config.local.json`, gitignored).
+- `scripts/run_cross_engine_eval.py`, `scripts/run_context_sweep.py` - unified
+  correctness gate and calibrated 3-depth needle context sweep.
+- `scripts/start_deepseek_v41.ps1` - llama.cpp b13400 launcher (port 18097);
+  `scripts/stop_deepseek_v41.ps1` - verified stop by PID file.
+- `scripts/bench_deepseek_v41.py` - benchmark client (SSE, server timings,
   needle, six-problem, JSON schema, code execution, 1 s GPU/RAM sampler).
-- `STRATA-PATCH-2026-12.md` — patched Strata 0.2.13 support for the mixed
-  low-bit + MXFP4 `UD-IQ3_XXS` pack: source changes, build, API config,
-  benchmark comparison vs llama.cpp, limitations.
-- `STRATA-CODER-2026-12.md` — official ISTA-DAS-Coder on stock Strata 0.2.13 +
-  signed `strata-dsv41` 0.1.59: setup, speed, memory, quality caveats.
-- `patches/strata-v0.2.13-mixed-mxfp4-down.patch` — `git diff` of the engine
-  changes (applies to Strata tag `v0.2.13`).
-- `scripts/strata-patch/start_strata_patched.ps1`, `stop_strata_patched.ps1` —
+- `scripts/strata-patch/start_strata_patched.ps1`, `stop_strata_patched.ps1` -
   isolated Strata 0.2.13 patched-engine server helpers on port 18097.
-- `scripts/strata-coder/start_strata_coder.ps1`, `stop_strata_coder.ps1` —
+- `scripts/strata-coder/start_strata_coder.ps1`, `stop_strata_coder.ps1` -
   isolated Strata 0.2.13 official-engine Coder helpers on port 18097.
-- `results/deepseek-2026-12/` — raw llama.cpp final-suite JSON/CSV/samples plus
-  tuning-probe JSON/CSV sets.
-- `results/strata-patched-2026-12/` — raw patched-Strata suite
+- `results/deepseek-2026-12/` - raw llama.cpp final-suite JSON/CSV/samples plus
+  tuning-probe JSON/CSV sets; new live harness outputs under
+  `results/deepseek-2026-12/strata-coder/`.
+- `results/strata-patched-2026-12/` - raw patched-Strata suite
   (`strata-suite-20261219-174931.{json,csv,samples.csv}`).
-- `results/strata-coder-2026-12/` — raw Coder suite, thinking-on six-problem,
-  long-prefill, setup log, engine log and config evidence.
-- `logs/` (gitignored) — download log, launch JSON, server stderr logs, PID
+- `results/strata-coder-2026-12/` - raw Coder suite, thinking-on six-problem,
+  long-prefill, setup log, engine log and config evidence (existing files
+  untouched).
+- `logs/` (gitignored) - download log, launch JSON, server stderr logs, PID
   files from the measured runs.
-- `AGENTS.md` — workspace guide for future sessions.
+- `AGENTS.md` - workspace guide for future sessions.
+
+## Live validation (2026-12-20, new harnesses) - scope: <=32K, Strata only
+
+**Scope decision:** DeepSeek-V4.1-Flash-1214 is memory-bound on this 24 GB +
+128 GB PC; **use Strata only and context up to 32,768 tokens**. Official
+ISTA-DAS-Coder on stock Strata 0.2.13 is the speed pick; patched Strata 0.2.13
+(`UD-IQ3_XXS`) remains the quality option; llama.cpp stays as reference.
+
+- **Eval (`scripts/run_cross_engine_eval.py`, official Coder on port 18097,
+  `deepseek-v4.1-flash`, reasoning off, temp 0.7/top_p 0.9/top_k 0): all
+  checks passed** - identity observed
+  `I am Claude, developed by Anthropic.`, `17x23=391`, strict JSON valid,
+  `is_prime` 6/6, decode 3x1024 tokens **11.9 / 16.4 / 16.6 tok/s** (mean
+  **14.97**). Raw:
+  `results/deepseek-2026-12/strata-coder/cross-engine-eval-strata-coder-20261220-020059.json`.
+- **Calibrated sweep (`scripts/run_context_sweep.py`):** **4K/32K/64K passed
+  the 3-depth multi-needle gate** with cold `cache_n=0`: actual prompts
+  **2,053 / 30,115 / 60,255** tokens; cold prefill **80.4 / 994.1 /
+  1,088.8 tok/s** (TTFT 25.58 / 30.36 / 55.44 s); filled-context decode
+  **13.0 / 9.2 / 13.5 tok/s**; warm append +1,011 / +997 / +982 tokens with
+  TTFT **22.97 / 23.66 / 35.53 s**; VRAM peak **23,483 MiB / min free
+  656-658 MiB**. 64K was an optional extra tier; 16K/128K/192K/256K not run
+  (128K+ out of the agreed <=32K scope). Raw:
+  `results/deepseek-2026-12/strata-coder/context-sweep/context-sweep-20261220-020517.json`
+  (+ `.md`, copied server/engine/config evidence in same folder).
+- **Portable config + unified harnesses added:**
+  `scripts/config.example.json`, `scripts/config-resolve.ps1`,
+  `scripts/run_cross_engine_eval.py`, `scripts/run_context_sweep.py`,
+  [docs/engines/comparison-matrix.md](docs/engines/comparison-matrix.md),
+  [docs/engines/strata-bringup.md](docs/engines/strata-bringup.md),
+  [patches/README.md](patches/README.md), [LICENSE](LICENSE).
+- **Server state after validation:** official Coder server stopped cleanly
+  (`stop_strata_coder.ps1`; port 18097 clear, VRAM idle 885 MiB); sibling Muse
+  Q4 server was restored on `http://127.0.0.1:18097/v1` (PID 63828, 17,827 MiB
+  used / 6,312 MiB free).
+
+## License
+
+Scripts and patches are licensed under the **MIT License** (Copyright 2026
+Ade Ismail). Benchmark reports, documentation, and measurement data are
+licensed under **CC BY 4.0**. See [LICENSE](LICENSE).
 
 Model files stay outside the repo: `UD-IQ3_XXS` at
-`D:\llm-models\DeepSeek-V4.1-Flash-1214-GGUF\UD-IQ3_XXS\` and ISTA-DAS-Coder
-at `D:\Strata0213\data\models\deepseek-v4.1-flash-ISTA-DAS-Coder\` plus
+`<MODELS_DIR>\DeepSeek-V4.1-Flash-1214-GGUF\UD-IQ3_XXS\` and ISTA-DAS-Coder
+at `<STRATA_DIR>\data\models\deepseek-v4.1-flash-ISTA-DAS-Coder\` plus
 `deepseek-v4.1-flash-shared\`.
 
 ## Caveats

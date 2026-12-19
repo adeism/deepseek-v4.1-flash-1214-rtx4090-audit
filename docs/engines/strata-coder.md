@@ -299,7 +299,7 @@ Server state at the end of this measurement (2026-12-19):
 
 Tracked in this repository:
 
-- `STRATA-CODER-2026-12.md` — this report.
+- `docs/engines/strata-coder.md` — this report.
 - `scripts/strata-coder/start_strata_coder.ps1`,
   `scripts/strata-coder/stop_strata_coder.ps1` — headless Coder server helpers.
 - `results/strata-coder-2026-12/`:

@@ -6,7 +6,7 @@
 # server's `ready:` line, /v1/models, and the engine's VRAM threshold.
 param(
     [int]$Port = 18097,
-    [string]$StrataDir = 'D:\Strata0213',
+    [string]$StrataDir = '',
     [string]$Config = '',
     [string]$Label = 'strata-coder',
     [int]$ReadyTimeoutSeconds = 600,
@@ -15,10 +15,13 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'config-resolve.ps1')
+$StrataDir = Resolve-DeepSeekConfigString -HasCli ($PSBoundParameters.ContainsKey('StrataDir')) -CliValue $StrataDir `
+    -EnvName 'STRATA_DIR' -ConfigKey 'strata_dir' -ParamName 'StrataDir' -ExampleKey 'strata_dir'
 $StrataDir = (Resolve-Path $StrataDir).Path
 $term = Join-Path $StrataDir 'terminal\current'
 if (-not $Config) {
-    $Config = Join-Path $StrataDir 'terminal\0.1.59\strata-deepseek-v4.1-flash-ista-das-coder.json'
+    $Config = Resolve-DeepSeekConfigString -EnvName 'STRATA_CODER_CONFIG' -ConfigKey 'strata_coder_config' -ExampleKey 'strata_coder_config' -DefaultValue (Join-Path $StrataDir 'terminal\0.1.59\strata-deepseek-v4.1-flash-ista-das-coder.json')
 }
 
 foreach ($p in @($term, $Config)) {
@@ -117,3 +120,4 @@ Start-Sleep -Seconds 2
 $model = (Invoke-RestMethod "http://127.0.0.1:$Port/v1/models" -TimeoutSec 5).data[0].id
 $used = [int](& nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | Select-Object -First 1)
 Write-Host ("READY pid={0} model={1} vram_used={2} MiB url=http://127.0.0.1:{3}/" -f $proc.Id, $model, $used, $Port) -ForegroundColor Green
+exit 0

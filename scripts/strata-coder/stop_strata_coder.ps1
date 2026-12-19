@@ -3,7 +3,7 @@
 # engine child match the isolated Strata folder and Coder config before
 # stopping them; waits for the port to clear and VRAM to return to idle.
 param(
-    [string]$StrataDir = 'D:\Strata0213',
+    [string]$StrataDir = '',
     [string]$Label = 'strata-coder',
     [int]$Port = 18097,
     [int]$IdleMaxMiB = 3000,
@@ -11,6 +11,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'config-resolve.ps1')
+$StrataDir = Resolve-DeepSeekConfigString -HasCli ($PSBoundParameters.ContainsKey('StrataDir')) -CliValue $StrataDir `
+    -EnvName 'STRATA_DIR' -ConfigKey 'strata_dir' -ParamName 'StrataDir' -ExampleKey 'strata_dir'
 $StrataDir = (Resolve-Path $StrataDir).Path
 $logs = Join-Path $StrataDir 'logs'
 $pidPath = Join-Path $logs "$Label.pid"
@@ -48,3 +51,4 @@ do {
 } while ((Get-Date) -lt $deadline -and ($busy -or $vram -gt $IdleMaxMiB))
 if (-not (Get-Process -Id $serverPid -ErrorAction SilentlyContinue)) { Remove-Item $pidPath -ErrorAction SilentlyContinue }
 Write-Host ("stopped={0} port_busy={1} vram_used_mib={2}" -f (-not (Get-Process -Id $serverPid -ErrorAction SilentlyContinue)), [bool]$busy, $vram) -ForegroundColor Green
+exit 0

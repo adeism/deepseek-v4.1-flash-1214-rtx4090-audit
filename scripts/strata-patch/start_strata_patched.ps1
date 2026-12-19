@@ -7,13 +7,18 @@
 param(
     [int]$Port = 18097,
     [int]$Context = 32768,
-    [string]$StrataDir = 'D:\Strata0213',
+    [string]$StrataDir = '',
     [string]$Label = 'strata-deepseek-v41-iq3xxs',
-    [string]$CudaBin = 'C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.9\bin',
+    [string]$CudaBin = '',
     [switch]$Run
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'config-resolve.ps1')
+$StrataDir = Resolve-DeepSeekConfigString -HasCli ($PSBoundParameters.ContainsKey('StrataDir')) -CliValue $StrataDir `
+    -EnvName 'STRATA_DIR' -ConfigKey 'strata_dir' -ParamName 'StrataDir' -ExampleKey 'strata_dir'
+$CudaBin = Resolve-DeepSeekConfigString -HasCli ($PSBoundParameters.ContainsKey('CudaBin')) -CliValue $CudaBin `
+    -EnvName 'STRATA_CUDA_BIN' -ConfigKey 'cuda12_bin' -ParamName 'CudaBin' -ExampleKey 'cuda12_bin'
 $StrataDir = (Resolve-Path $StrataDir).Path
 $term = Join-Path $StrataDir 'terminal\current'
 $py = Join-Path $term 'python\python.exe'
@@ -101,3 +106,4 @@ if (-not $ready) {
 }
 $used = [int](& nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | Select-Object -First 1)
 Write-Host "READY pid=$($proc.Id) vram_used=$used MiB url=http://127.0.0.1:$Port/" -ForegroundColor Green
+exit 0

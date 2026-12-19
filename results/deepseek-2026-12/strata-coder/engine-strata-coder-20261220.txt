@@ -1,0 +1,113 @@
+[strata] 2026-12-19 19:37:06 engine started: D:\Strata0213\terminal\0.1.59\engine-dsv41\0.1.59-windows-x86_64-cuda-cuda13\strata-dsv41.exe --serve --pack D:\Strata0213\data\packs\deepseek-v4.1-flash-ista-das-coder --max-context 131072 --eos 1 --vision on --dspark auto --dspark-conf 0.65 --reserve-mib 900
+ds4: tensor parallel 2 -> 1: the experts' 256-value blocks split n_ff 2304 no other way (each GPU its own layers)
+ds4: prompts in chunks of 4096 tokens (the experts are copied into RAM, 24 GiB of graphics memory; --prefill-chunk N changes it)
+ds4: the one-GPU decode path (in-place pulls, windows streamed, landings): off (v1.1.27's path: DS4_STREAM=0, nothing streams)
+ds4: DSpark not loaded: the routed experts (66 GB) are far more than the GPU holds (23 GB), where its verify rounds read 3.3x a token's bytes and gain nothing (--dspark on loads it anyway)
+ds4: the experts VRAM leaves over (~50.8 GB) are read in place from the model's files (--mmap-experts off copies them into RAM) (97.8 GB of RAM free to keep them: the most-routed 50.8 GB read ahead; prompts in chunks of 32768)
+ds4: --mmap-experts auto: the CPU lane's experts (51.5 GB) fit the RAM this process can get (64.0 GB beside 9 GB for the rest): copied in at load, no demand store (--mmap-experts on keeps them in place)
+ds4: 5950 of the CPU lane's 5950 experts copied into RAM (51.2 GB, 1 NUMA part) in 14.7 s
+ds4: CPU lane: cores, 24 threads (measured, 4 experts of one token a call: cores 0.86 ms, pcores 1.40 ms)
+ds4: prompt path: the chunked pass from 96 tokens, windows of 16 below
+ds4: CUDA0 layers [0, 39] + head: weights 5.70 GB, experts 15.21 GB (1730 of 7680 in VRAM), caches 0.12 GB, 492 MiB free
+ds4: 5950 routed experts on the CPU lane (51.2 GB): 5950 copied into RAM (1 NUMA parts), the rest in place in the model's files; 24 threads
+maya ds4 serve: GEN <max_new> [keys] <ids>; GENI <max_new> [keys] <pictures> <ids>; STOP, QUIT
+ds4 slots: folder D:\Strata0213\terminal\0.1.59\ds4-slots: 0 conversation(s) kept from earlier runs (0.00 GB)
+maya ds4 serve: prompt 15 tokens = 0 reused + 15 read in 704 ms (21.3 tok/s), 8 generated in 390 ms (20.51 tok/s); CPU lane 44.1% of the experts
+maya ds4 serve: prompt 19 tokens = 0 reused + 19 read in 490 ms (38.8 tok/s), 10 generated in 487 ms (20.51 tok/s); CPU lane 47.5% of the experts
+maya ds4 serve: prompt 49 tokens = 0 reused + 49 read in 1078 ms (45.5 tok/s), 128 generated in 7196 ms (17.79 tok/s); CPU lane 49.5% of the experts
+maya ds4 serve: prompt 48 tokens = 0 reused + 48 read in 774 ms (62.0 tok/s), 128 generated in 5934 ms (21.57 tok/s); CPU lane 43.1% of the experts
+maya ds4 serve: prompt 49 tokens = 0 reused + 49 read in 768 ms (63.8 tok/s), 128 generated in 5468 ms (23.41 tok/s); CPU lane 39.0% of the experts
+maya ds4 serve: prompt 419 tokens = 0 reused + 419 read in 4511 ms (92.9 tok/s), 3 generated in 72 ms (41.43 tok/s); CPU lane 22.6% of the experts
+maya ds4 serve: prompt 1488 tokens = 0 reused + 1488 read in 5142 ms (289.4 tok/s), 3 generated in 95 ms (31.57 tok/s); CPU lane 9.1% of the experts
+ds4 slots: saved a 1490-token conversation (0.01 GB in RAM in 0.0 s); 1 in RAM, 0 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 239 tokens = 0 reused + 239 read in 3488 ms (68.5 tok/s), 37 generated in 2109 ms (17.54 tok/s); CPU lane 8.9% of the experts
+maya ds4 serve: prompt 48 tokens = 0 reused + 48 read in 986 ms (48.7 tok/s), 21 generated in 1051 ms (19.98 tok/s); CPU lane 9.9% of the experts
+maya ds4 serve: prompt 72 tokens = 0 reused + 72 read in 1526 ms (47.2 tok/s), 81 generated in 4755 ms (17.03 tok/s); CPU lane 12.2% of the experts
+maya ds4 serve: prompt 41 tokens = 0 reused + 41 read in 961 ms (42.7 tok/s), 78 generated in 4889 ms (15.96 tok/s); CPU lane 14.0% of the experts
+maya ds4 serve: prompt 253 tokens = 0 reused + 253 read in 3372 ms (75.0 tok/s), 1536 generated in 64717 ms (23.73 tok/s); CPU lane 18.6% of the experts
+maya ds4 serve: prompt 1806 tokens = 1789 reused + 17 read in 370 ms (45.9 tok/s), 26 generated in 1145 ms (22.72 tok/s); CPU lane 18.8% of the experts
+ds4 slots: saved a 1831-token conversation (0.01 GB in RAM in 0.0 s); 2 in RAM, 0 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 5699 tokens = 0 reused + 5699 read in 7307 ms (780.0 tok/s), 3 generated in 61 ms (48.85 tok/s); CPU lane 9.9% of the experts
+ds4 slots: saved a 5701-token conversation (0.02 GB in RAM in 0.0 s); 3 in RAM, 0 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 22541 tokens = 0 reused + 22541 read in 14043 ms (1605.1 tok/s), 3 generated in 74 ms (40.59 tok/s); CPU lane 4.2% of the experts
+[strata] 2026-12-19 19:43:26 engine started: D:\Strata0213\terminal\0.1.59\engine-dsv41\0.1.59-windows-x86_64-cuda-cuda13\strata-dsv41.exe --serve --pack D:\Strata0213\data\packs\deepseek-v4.1-flash-ista-das-coder --max-context 131072 --eos 1 --vision on --dspark auto --dspark-conf 0.65 --reserve-mib 900
+ds4: tensor parallel 2 -> 1: the experts' 256-value blocks split n_ff 2304 no other way (each GPU its own layers)
+ds4: prompts in chunks of 4096 tokens (the experts are copied into RAM, 24 GiB of graphics memory; --prefill-chunk N changes it)
+ds4: the one-GPU decode path (in-place pulls, windows streamed, landings): off (v1.1.27's path: DS4_STREAM=0, nothing streams)
+ds4: DSpark not loaded: the routed experts (66 GB) are far more than the GPU holds (23 GB), where its verify rounds read 3.3x a token's bytes and gain nothing (--dspark on loads it anyway)
+ds4: the experts VRAM leaves over (~50.8 GB) are read in place from the model's files (--mmap-experts off copies them into RAM) (98.6 GB of RAM free to keep them: the most-routed 50.8 GB read ahead; prompts in chunks of 32768)
+ds4: --mmap-experts auto: the CPU lane's experts (51.5 GB) fit the RAM this process can get (64.5 GB beside 9 GB for the rest): copied in at load, no demand store (--mmap-experts on keeps them in place)
+ds4: 5950 of the CPU lane's 5950 experts copied into RAM (51.2 GB, 1 NUMA part) in 15.7 s
+ds4: CPU lane: cores, 24 threads (measured, 4 experts of one token a call: cores 0.87 ms, pcores 1.36 ms)
+ds4: prompt path: the chunked pass from 96 tokens, windows of 16 below
+ds4: CUDA0 layers [0, 39] + head: weights 5.70 GB, experts 15.21 GB (1730 of 7680 in VRAM), caches 0.12 GB, 492 MiB free
+ds4: 5950 routed experts on the CPU lane (51.2 GB): 5950 copied into RAM (1 NUMA parts), the rest in place in the model's files; 24 threads
+maya ds4 serve: GEN <max_new> [keys] <ids>; GENI <max_new> [keys] <pictures> <ids>; STOP, QUIT
+ds4 slots: folder D:\Strata0213\terminal\0.1.59\ds4-slots: 0 conversation(s) kept from earlier runs (0.00 GB)
+[strata] 2026-12-20 01:59:56 engine started: D:\Strata0213\terminal\0.1.59\engine-dsv41\0.1.59-windows-x86_64-cuda-cuda13\strata-dsv41.exe --serve --pack D:\Strata0213\data\packs\deepseek-v4.1-flash-ista-das-coder --max-context 131072 --eos 1 --vision on --dspark auto --dspark-conf 0.65 --reserve-mib 900
+ds4: tensor parallel 2 -> 1: the experts' 256-value blocks split n_ff 2304 no other way (each GPU its own layers)
+ds4: prompts in chunks of 4096 tokens (the experts are copied into RAM, 24 GiB of graphics memory; --prefill-chunk N changes it)
+ds4: the one-GPU decode path (in-place pulls, windows streamed, landings): off (v1.1.27's path: DS4_STREAM=0, nothing streams)
+ds4: DSpark not loaded: the routed experts (66 GB) are far more than the GPU holds (23 GB), where its verify rounds read 3.3x a token's bytes and gain nothing (--dspark on loads it anyway)
+ds4: the experts VRAM leaves over (~50.8 GB) are read in place from the model's files (--mmap-experts off copies them into RAM) (84.0 GB of RAM free to keep them: the most-routed 50.8 GB read ahead; prompts in chunks of 32768)
+ds4: the CPU lane's experts (51.5 GB) do not all fit the RAM this process can get now (44.0 GB beside 9 GB for the rest): read in place from the model's files (--mmap-experts off copies what fits)
+ds4: CPU lane: cores, 24 threads (measured, 4 experts of one token a call: cores 1.97 ms, pcores 2.35 ms)
+ds4: prompt path: the chunked pass from 96 tokens, windows of 16 below
+ds4: CUDA0 layers [0, 39] + head: weights 5.70 GB, experts 15.21 GB (1730 of 7680 in VRAM), caches 0.12 GB, 494 MiB free
+ds4: 5950 routed experts on the CPU lane (51.2 GB, in place in the model's files), 24 threads
+maya ds4 serve: GEN <max_new> [keys] <ids>; GENI <max_new> [keys] <pictures> <ids>; STOP, QUIT
+ds4 slots: folder D:\Strata0213\terminal\0.1.59\ds4-slots: 0 conversation(s) kept from earlier runs (0.00 GB)
+maya ds4 serve: prompt 19 tokens = 0 reused + 19 read in 3276 ms (5.8 tok/s), 10 generated in 1466 ms (6.82 tok/s); CPU lane 53.7% of the experts
+maya ds4 serve: prompt 22 tokens = 0 reused + 22 read in 2068 ms (10.6 tok/s), 2 generated in 127 ms (15.75 tok/s); CPU lane 52.9% of the experts
+maya ds4 serve: prompt 72 tokens = 0 reused + 72 read in 5107 ms (14.1 tok/s), 81 generated in 7344 ms (11.03 tok/s); CPU lane 47.2% of the experts
+maya ds4 serve: prompt 41 tokens = 0 reused + 41 read in 2319 ms (17.7 tok/s), 85 generated in 7352 ms (11.56 tok/s); CPU lane 44.9% of the experts
+maya ds4 serve: prompt 49 tokens = 0 reused + 49 read in 3053 ms (16.1 tok/s), 1024 generated in 86220 ms (11.88 tok/s); CPU lane 40.7% of the experts
+ds4 slots: saved a 1072-token conversation (0.01 GB in RAM in 0.0 s); 1 in RAM, 0 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 49 tokens = 0 reused + 49 read in 2091 ms (23.4 tok/s), 1024 generated in 62588 ms (16.36 tok/s); CPU lane 34.2% of the experts
+ds4 slots: saved a 1072-token conversation (0.01 GB in RAM in 0.0 s); 2 in RAM, 0 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 47 tokens = 0 reused + 47 read in 2035 ms (23.1 tok/s), 1024 generated in 61504 ms (16.65 tok/s); CPU lane 31.6% of the experts
+ds4 slots: saved a 1070-token conversation (0.01 GB in RAM in 0.0 s); 3 in RAM, 0 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 1992 tokens = 0 reused + 1992 read in 24611 ms (80.9 tok/s), 1 generated in 0 ms (4149.38 tok/s); CPU lane 20.2% of the experts
+ds4 slots: saved a 1992-token conversation (0.02 GB in RAM in 0.0 s); 4 in RAM, 0 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 1984 tokens = 0 reused + 1984 read in 26424 ms (75.1 tok/s), 58 generated in 5100 ms (11.37 tok/s); CPU lane 15.1% of the experts
+ds4 slots: saved a 2041-token conversation (0.02 GB in RAM in 0.0 s); 4 in RAM, 1 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 2053 tokens = 0 reused + 2053 read in 25543 ms (80.4 tok/s), 58 generated in 4465 ms (12.99 tok/s); CPU lane 12.1% of the experts
+ds4 slots: saved a 2110-token conversation (0.02 GB in RAM in 0.0 s); 4 in RAM, 2 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 2083 tokens = 1541 reused + 542 read in 20515 ms (26.4 tok/s), 58 generated in 4463 ms (13.00 tok/s); CPU lane 11.6% of the experts
+ds4 slots: saved a 2140-token conversation (0.02 GB in RAM in 0.0 s); 4 in RAM, 3 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 3064 tokens = 1571 reused + 1493 read in 22962 ms (65.0 tok/s), 22 generated in 1979 ms (11.12 tok/s); CPU lane 10.2% of the experts
+ds4 slots: saved a 3085-token conversation (0.02 GB in RAM in 0.0 s); 4 in RAM, 4 in D:\Strata0213\terminal\0.1.59\ds4-slots
+ds4 slots: took back a 1991-token conversation at token 1991 of 1992 from the folder (0.0 s); 1 new tokens to read
+maya ds4 serve: prompt 1992 tokens = 1991 reused + 1 read in 126 ms (8.0 tok/s), 1 generated in 0 ms (7692.31 tok/s); CPU lane 10.2% of the experts
+ds4 slots: saved a 1992-token conversation (0.02 GB in RAM in 0.0 s); 4 in RAM, 4 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 28546 tokens = 0 reused + 28546 read in 33734 ms (846.2 tok/s), 58 generated in 4313 ms (13.45 tok/s); CPU lane 4.4% of the experts
+ds4 slots: saved a 28603-token conversation (0.04 GB in RAM in 0.0 s); 4 in RAM, 5 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 30115 tokens = 0 reused + 30115 read in 30294 ms (994.1 tok/s), 58 generated in 4183 ms (13.87 tok/s); CPU lane 2.8% of the experts
+ds4 slots: saved a 30172-token conversation (0.04 GB in RAM in 0.0 s); 4 in RAM, 6 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 30145 tokens = 29603 reused + 542 read in 21888 ms (24.8 tok/s), 256 generated in 27863 ms (9.19 tok/s); CPU lane 3.1% of the experts
+ds4 slots: saved a 30400-token conversation (0.04 GB in RAM in 0.0 s); 4 in RAM, 7 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 31112 tokens = 29633 reused + 1479 read in 23580 ms (62.7 tok/s), 29 generated in 2558 ms (11.34 tok/s); CPU lane 3.0% of the experts
+ds4 slots: saved a 31140-token conversation (0.05 GB in RAM in 0.0 s); 4 in RAM, 8 in D:\Strata0213\terminal\0.1.59\ds4-slots
+ds4 slots: took back a 1991-token conversation at token 1991 of 1992 from the folder (0.0 s); 1 new tokens to read
+maya ds4 serve: prompt 1992 tokens = 1991 reused + 1 read in 130 ms (7.7 tok/s), 1 generated in 0 ms (7936.51 tok/s); CPU lane 3.1% of the experts
+ds4 slots: saved a 1992-token conversation (0.02 GB in RAM in 0.0 s); 4 in RAM, 8 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 57037 tokens = 0 reused + 57037 read in 58818 ms (969.7 tok/s), 58 generated in 4007 ms (14.48 tok/s); CPU lane 1.9% of the experts
+ds4 slots: saved a 57094-token conversation (0.07 GB in RAM in 0.0 s); 4 in RAM, 9 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 60255 tokens = 0 reused + 60255 read in 55342 ms (1088.8 tok/s), 58 generated in 5762 ms (10.07 tok/s); CPU lane 1.4% of the experts
+ds4 slots: saved a 60312-token conversation (0.07 GB in RAM in 0.0 s); 4 in RAM, 10 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 60285 tokens = 59743 reused + 542 read in 20887 ms (25.9 tok/s), 58 generated in 4307 ms (13.47 tok/s); CPU lane 1.4% of the experts
+ds4 slots: saved a 60342-token conversation (0.07 GB in RAM in 0.0 s); 4 in RAM, 11 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 61237 tokens = 59773 reused + 1464 read in 35415 ms (41.3 tok/s), 22 generated in 1985 ms (11.08 tok/s); CPU lane 1.4% of the experts
+ds4 slots: saved a 61258-token conversation (0.08 GB in RAM in 0.0 s); 4 in RAM, 12 in D:\Strata0213\terminal\0.1.59\ds4-slots
+ds4 slots: took back a 1991-token conversation at token 1991 of 1992 from the folder (0.0 s); 1 new tokens to read
+maya ds4 serve: prompt 1992 tokens = 1991 reused + 1 read in 132 ms (7.6 tok/s), 1 generated in 0 ms (8000.00 tok/s); CPU lane 1.4% of the experts
+ds4 slots: saved a 1992-token conversation (0.02 GB in RAM in 0.0 s); 4 in RAM, 12 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 113934 tokens = 0 reused + 113934 read in 85373 ms (1334.5 tok/s), 58 generated in 4650 ms (12.47 tok/s); CPU lane 0.9% of the experts
+ds4 slots: saved a 113991-token conversation (0.12 GB in RAM in 0.1 s); 4 in RAM, 13 in D:\Strata0213\terminal\0.1.59\ds4-slots
+ds4 serve: stopped while reading the prompt of 120549 tokens, after 38573 ms
+ds4 slots: took back a 1991-token conversation at token 1991 of 1992 from RAM (0.0 s); 1 new tokens to read
+maya ds4 serve: prompt 1992 tokens = 1991 reused + 1 read in 303 ms (3.3 tok/s), 1 generated in 0 ms (7621.95 tok/s); CPU lane 0.8% of the experts
+ds4 slots: saved a 1992-token conversation (0.02 GB in RAM in 0.0 s); 4 in RAM, 13 in D:\Strata0213\terminal\0.1.59\ds4-slots
+maya ds4 serve: prompt 113935 tokens = 0 reused + 113935 read in 147702 ms (771.4 tok/s), 58 generated in 4120 ms (14.08 tok/s); CPU lane 0.6% of the experts
+ds4 slots: saved a 113992-token conversation (0.12 GB in RAM in 0.1 s); 4 in RAM, 14 in D:\Strata0213\terminal\0.1.59\ds4-slots
+ds4 serve: stopped while reading the prompt of 120548 tokens, after 31786 ms

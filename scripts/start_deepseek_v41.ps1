@@ -28,10 +28,10 @@ param(
     [int]$BatchSize = 2048,
     [int]$UbatchSize = 512,
     [string]$LoadMode = 'auto',
-    [string]$ModelDir = 'D:\llm-models\DeepSeek-V4.1-Flash-1214-GGUF\UD-IQ3_XXS',
+    [string]$ModelDir = '',
     [string]$ModelFile = 'DeepSeek-V4.1-Flash-1214-UD-IQ3_XXS-00001-of-00007.gguf',
-    [string]$LlamaServer = 'C:\Users\MSI\qwen4-a3b-bench\llama-b13400\llama-server.exe',
-    [string]$CudaRuntimeDir = 'C:\Users\MSI\.unsloth\studio\unsloth_studio\Lib\site-packages\torch\lib',
+    [string]$LlamaServer = '',
+    [string]$CudaRuntimeDir = '',
     [string]$Alias = 'deepseek-v4.1-flash-1214',
     [string]$OutDir = '',
     [string[]]$ExtraArgs = @(),
@@ -39,10 +39,17 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'config-resolve.ps1')
 $Root = Split-Path -Parent $PSScriptRoot
 if (-not $OutDir) { $OutDir = Join-Path $Root 'logs' }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path
+$ModelDir = Resolve-DeepSeekConfigString -HasCli ($PSBoundParameters.ContainsKey('ModelDir')) -CliValue $ModelDir `
+    -EnvName 'DEEPSEEK_MODELS_DIR' -ConfigKey 'models_dir' -ParamName 'ModelDir' -ExampleKey 'models_dir'
+$LlamaServer = Resolve-DeepSeekConfigString -HasCli ($PSBoundParameters.ContainsKey('LlamaServer')) -CliValue $LlamaServer `
+    -EnvName 'LLAMA_SERVER_BIN' -ConfigKey 'llama_server_bin' -ParamName 'LlamaServer' -ExampleKey 'llama_server_bin'
+$CudaRuntimeDir = Resolve-DeepSeekConfigString -HasCli ($PSBoundParameters.ContainsKey('CudaRuntimeDir')) -CliValue $CudaRuntimeDir `
+    -EnvName 'DEEPSEEK_CUDA_RUNTIME_DIR' -ConfigKey 'cuda_runtime_dir' -ParamName 'CudaRuntimeDir' -ExampleKey 'cuda_runtime_dir'
 $modelPath = Join-Path $ModelDir $ModelFile
 
 foreach ($p in @($LlamaServer, $modelPath)) {
@@ -182,3 +189,4 @@ $launch = [ordered]@{
 }
 $launch | ConvertTo-Json -Depth 8 | Set-Content $launchPath -Encoding utf8
 Write-Host "READY pid=$($proc.Id) vram_used=$used MiB vram_free=$free MiB ram_used=$ramUsedGiB GiB ram_avail=$ramAvailGiB GiB" -ForegroundColor Green
+exit 0

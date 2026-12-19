@@ -1,0 +1,47 @@
+{
+ "exe": "D:\\Strata0213\\terminal\\0.1.59\\engine-dsv41\\0.1.59-windows-x86_64-cuda-cuda13\\strata-dsv41.exe",
+ "args": [
+  "--pack",
+  "D:\\Strata0213\\data\\packs\\deepseek-v4.1-flash-ista-das-coder",
+  "--max-context",
+  "131072",
+  "--eos",
+  "1",
+  "--vision",
+  "on",
+  "--dspark",
+  "auto",
+  "--dspark-conf",
+  "0.65",
+  "--reserve-mib",
+  "900"
+ ],
+ "cwd": "D:\\Strata0213\\terminal\\0.1.59",
+ "tokenizer": "D:\\Strata0213\\data\\packs\\deepseek-v4.1-flash-ista-das-coder\\tokenizer",
+ "model_name": "deepseek-v4.1-flash",
+ "arch": "deepseek41",
+ "log": "D:\\Strata0213\\terminal\\0.1.59\\strata-deepseek-v4.1-flash-ista-das-coder.log",
+ "lib_dirs": [
+  "D:\\Strata0213\\terminal\\0.1.59\\engine-dsv41\\0.1.59-windows-x86_64-cuda-cuda13"
+ ],
+ "port": 18097,
+ "engine_ready_s": 3600,
+ "gpu": 0,
+ "gpus_asked": true,
+ "args_written": [
+  "--pack",
+  "D:\\Strata0213\\data\\packs\\deepseek-v4.1-flash-ista-das-coder",
+  "--max-context",
+  "131072",
+  "--eos",
+  "1",
+  "--vision",
+  "on",
+  "--dspark",
+  "auto",
+  "--dspark-conf",
+  "0.65",
+  "--reserve-mib",
+  "900"
+ ]
+}
