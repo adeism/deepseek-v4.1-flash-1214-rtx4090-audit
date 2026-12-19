@@ -264,6 +264,44 @@ Config: `--load-mode auto --lazy-mode on -ot per_layer_token_embd.weight=CPU
 - Do not run other memory-heavy apps alongside: thinking probes reached 0.0
   GiB RAM available on 128 GB.
 
+## Context standard for all testing (updated 2026-12-19)
+
+All new tests in the three audit repos (`qwen4-35b-a3b-rtx4090-audit`,
+`deepseek-v4.1-flash-1214-rtx4090-audit`,
+`muse-glimmer-1.5-30b-rtx4090-audit`) use one canonical context ladder and
+reporting rule:
+
+- **Canonical tiers (tokens):** `32,768` (32K fallback), `65,536` (64K),
+  `131,072` (128K), `262,144` (256K); optional extension **`524,288` (512K)**
+  only when the model/engine documents 512K+ support and VRAM/RAM fits with
+  headroom.
+- **Default test context:** use **262,144** wherever the model fits on this
+  24 GB RTX 4090 with at least ~1 GiB VRAM free after load and the engine
+  supports it. If it does not fit, use the highest canonical tier that fits,
+  record the chosen tier and reason (`standard_context_tier`), and never
+  silently downgrade context inside a comparison.
+- **Long-context sweep:** every new model/engine validation must test the
+  available canonical depths at approximately **64K, 128K and 256K actual
+  prompt tokens** (512K only for a 524,288 config), using the same
+  needle-in-a-haystack / code-QA prompt set and recording actual
+  prompt/completion tokens. Configured `--max-context` is a cap, not a tested
+  depth: record both.
+- **Same context across arms:** all quants, engines, presets or settings in a
+  comparison table or A/B must run at the same canonical context tier and the
+  same KV/sampling settings. If one arm needs a lower tier to fit, split the
+  table, label the difference, and do not call it single-variable.
+- **Metadata/artifacts:** every launch config, raw JSON/CSV and report row
+  records configured context, canonical tier, actual prompt tokens, KV type
+  and max output. Historical results keep their original measured contexts and
+  are not rewritten or relabelled.
+- **Repo exceptions (measured/current):** `UD-IQ3_XXS` (llama.cpp b13400 and
+  Strata patch) is memory-bound at the **32,768 fallback tier** (394.7 GB pack
+  on 24 GB VRAM / 128 GB RAM, near-OOM); keep 32,768 and label it an explicit
+  exception. Official ISTA-DAS-Coder runs at **131,072** in Strata 0.2.13.
+  The Swift cross-reference server uses 262,144. Any future 262K/512K DeepSeek
+  measurement must fit first, run as a separate labelled row, and never be
+  mixed with the 32K IQ3_XXS or 131K Coder numbers.
+
 ## Benchmark protocol (for new measurements)
 
 1. **One server at a time**; verify idle baseline VRAM/RAM and record it;
