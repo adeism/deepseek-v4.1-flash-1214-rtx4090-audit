@@ -18,9 +18,24 @@ prefill** on the same model (see
 [STRATA-PATCH-2026-12.md](STRATA-PATCH-2026-12.md)) — still slow for long
 agent runs, but usable for short chats/tests.
 
+**Official ISTA-DAS-Coder** (`ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-GGUF`,
+`IQ2_XXS`, 192 of 384 experts/layer, 191.67 GB / 178.51 GiB on disk) installs
+through the **stock Strata 0.2.13 setup** and runs on the **signed official
+`strata-dsv41` 0.1.59 engine with no patch**: decode **17.8–23.4 tok/s**
+(mean **20.93**, 3 × 128 tokens), prefill **92.9 / 289.4 tok/s** at
+419 / 1,488 tokens and **780.0 / 1,605.1 tok/s** at 5,699 / 22,541 tokens
+(all needle checks returned `48217`). All 7,680 experts fit in VRAM + RAM
+(1,730 experts / 15.21 GB on GPU, 5,950 / 51.2 GB copied into RAM in 14.7 s);
+peak RAM 89.5 GiB used / 38.2 GiB available, peak VRAM 23,680 MiB. Quality
+is a trade-off: six-problem thinking-off **1/6** (vs 3/6 for `UD-IQ3_XXS`),
+thinking-on **6/6** in 69.62 s; the identity prompt answered "I am Claude,
+developed by Anthropic."; strict JSON valid, synthetic `is_prime` 6/6. See
+[STRATA-CODER-2026-12.md](STRATA-CODER-2026-12.md).
+
 Full reports: [DEEPSEEK-V41-FLASH-2026-12.md](DEEPSEEK-V41-FLASH-2026-12.md)
-(llama.cpp) and [STRATA-PATCH-2026-12.md](STRATA-PATCH-2026-12.md)
-(patched Strata).
+(llama.cpp), [STRATA-PATCH-2026-12.md](STRATA-PATCH-2026-12.md) (patched
+Strata) and [STRATA-CODER-2026-12.md](STRATA-CODER-2026-12.md) (official
+ISTA-DAS-Coder).
 
 ## Machine state at measurement
 
@@ -109,10 +124,53 @@ Details, engine log, build and limitations:
 `results/strata-patched-2026-12/`. This is an unofficial local patch on an old
 Strata terminal; current Strata 0.2.33/0.2.34 still do not run DeepSeek.
 
+## Official ISTA-DAS-Coder on Strata 0.2.13 (2026-12-19)
+
+No patch is needed for the official pruned Coder set. The stock 0.2.13 setup
+installed `ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-GGUF` revision
+`0b1d5da5734d76375bdad4e72af85a420fde7af7` (5 shards + 103.00 GiB Engram +
+7.43 GiB DSpark + 0.91 GiB mmproj = 178.51 GiB on D:) and the **signed
+official** `strata-dsv41` 0.1.59 engine (`build 712fec6b4`, not the patched
+IQ3_XXS build) prepared its 25,784-tensor pack and passed the setup smoke test.
+Config: 131,072 context, `--vision on`, `--dspark auto` (engine left DSpark
+unloaded), `--reserve-mib 900`, model name `deepseek-v4.1-flash`, port 18097.
+Server startup took **48.1 s**.
+
+| Cell | `UD-IQ3_XXS` patched Strata | ISTA-DAS-Coder official Strata |
+|---|---:|---:|
+| Decode, 128 tok ×3 | 5.3 / 6.5 / 6.1 tok/s (mean 5.97) | **17.8 / 21.6 / 23.4 tok/s (mean 20.93)** |
+| Prefill + needle @419 / @1,488 | 16.5 / 43.7 tok/s | **92.9 / 289.4 tok/s** |
+| Long prefill + needle | not run | **780.0 tok/s @5,699; 1,605.1 tok/s @22,541** |
+| Six-problem, thinking off | 3/6 | **1/6** |
+| Six-problem, thinking on | not run | **6/6** (69.62 s, 1,579 completion tokens) |
+| Thinking probe 17×23 | `391` ✓ | `391` ✓ (2.04 s) |
+| Strict JSON / `is_prime` | valid / 6/6 | valid / 6/6 |
+| Peak VRAM / RAM | 23,916 MiB / 119.3 GiB used | **23,680 MiB / 89.5 GiB used (38.2 GiB avail)** |
+
+Engine log: `1730 of 7680` experts in VRAM (15.21 GB) plus 5.70 GB dense
+weights; `5950 of the CPU lane's 5950 experts copied into RAM (51.2 GB) in
+14.7 s`; 24 CPU threads; prompts in 4,096-token chunks. Only the 110.6 GB
+Engram table stays on NVMe. Quality caveats: the Coder variant keeps half the
+experts per layer; six-problem thinking-off dropped to 1/6, and the identity
+reply was "I am Claude, developed by Anthropic."; the code check is only a
+synthetic `is_prime` function. Vision was enabled but not exercised; DSpark
+was not loaded (`draft_n=0` all runs). Details, raw log evidence, limitations
+and reproduction: [STRATA-CODER-2026-12.md](STRATA-CODER-2026-12.md); raw
+results `results/strata-coder-2026-12/`; helpers
+`scripts/strata-coder/start_strata_coder.ps1` and `stop_strata_coder.ps1`.
+The server was left running on `http://127.0.0.1:18097` (PID 25436).
+
 ## How to run
 
 ```powershell
 cd D:\Github\deepseek-v4.1-flash-1214-rtx4090-audit
+
+# Official ISTA-DAS-Coder on Strata 0.2.13 (:18097; currently running)
+.\scripts\strata-coder\start_strata_coder.ps1 -Run   # dry run without -Run
+.\scripts\strata-coder\stop_strata_coder.ps1
+
+# Patched-Strata IQ3_XXS also uses :18097; stop Coder first, then:
+.\scripts\strata-patch\start_strata_patched.ps1 -Label strata-deepseek-v41-iq3xxs -Run
 
 # One engine on the GPU at a time. Stop the Swift/Strata server (:18099) first if running.
 .\scripts\start_deepseek_v41.ps1 -Label deepseek-v41-iq3xxs-32k -Port 18097 `
@@ -153,33 +211,53 @@ readiness, `/health`, and VRAM ≥ 5,000 MiB.
 - `STRATA-PATCH-2026-12.md` — patched Strata 0.2.13 support for the mixed
   low-bit + MXFP4 `UD-IQ3_XXS` pack: source changes, build, API config,
   benchmark comparison vs llama.cpp, limitations.
+- `STRATA-CODER-2026-12.md` — official ISTA-DAS-Coder on stock Strata 0.2.13 +
+  signed `strata-dsv41` 0.1.59: setup, speed, memory, quality caveats.
 - `patches/strata-v0.2.13-mixed-mxfp4-down.patch` — `git diff` of the engine
   changes (applies to Strata tag `v0.2.13`).
 - `scripts/strata-patch/start_strata_patched.ps1`, `stop_strata_patched.ps1` —
-  isolated Strata 0.2.13 server helpers on port 18097.
+  isolated Strata 0.2.13 patched-engine server helpers on port 18097.
+- `scripts/strata-coder/start_strata_coder.ps1`, `stop_strata_coder.ps1` —
+  isolated Strata 0.2.13 official-engine Coder helpers on port 18097.
 - `results/deepseek-2026-12/` — raw llama.cpp final-suite JSON/CSV/samples plus
   tuning-probe JSON/CSV sets.
 - `results/strata-patched-2026-12/` — raw patched-Strata suite
   (`strata-suite-20261219-174931.{json,csv,samples.csv}`).
+- `results/strata-coder-2026-12/` — raw Coder suite, thinking-on six-problem,
+  long-prefill, setup log, engine log and config evidence.
 - `logs/` (gitignored) — download log, launch JSON, server stderr logs, PID
   files from the measured runs.
 - `AGENTS.md` — workspace guide for future sessions.
 
-Model files stay outside the repo at
-`D:\llm-models\DeepSeek-V4.1-Flash-1214-GGUF\UD-IQ3_XXS\`.
+Model files stay outside the repo: `UD-IQ3_XXS` at
+`D:\llm-models\DeepSeek-V4.1-Flash-1214-GGUF\UD-IQ3_XXS\` and ISTA-DAS-Coder
+at `D:\Strata0213\data\models\deepseek-v4.1-flash-ISTA-DAS-Coder\` plus
+`deepseek-v4.1-flash-shared\`.
 
 ## Caveats
 
-- Only `UD-IQ3_XXS` was downloaded and measured. A faster 1-bit/2-bit quant
-  would need deleting the 367.63 GiB set first (D: cannot hold two) and has
-  lower upstream quality; untested here.
-- Protocol deviations forced by ~1.4 tok/s speed: decode 128 tokens × 3 (not
-  368), prefill 419/1,488 tokens (not 8K/32K), six-problem thinking-off only,
-  thinking-on probed on a short arithmetic question only.
+- Two DeepSeek models are on disk: `UD-IQ3_XXS` (367.63 GiB) and
+  ISTA-DAS-Coder (178.51 GiB); D: had **192.3 GiB free** after the Coder
+  install. The old Qwen3.8 experiment set `D:\StrataModels` (215.27 GiB) was
+  deleted to make room; no active model was removed. Other 1-bit/2-bit
+  DeepSeek sets are untested.
+- **Coder is fast but weaker on general reasoning in this quick suite:**
+  six-problem thinking-off 1/6 vs 3/6 for `UD-IQ3_XXS`; thinking-on 6/6 but
+  69.62 s. Identity answered "I am Claude, developed by Anthropic." The code
+  check is only a synthetic `is_prime` function (6/6), not a coding benchmark.
+  Coder vs IQ3_XXS is a cross-quant/cross-engine comparison, not a controlled
+  A/B. DSpark was configured `auto` and not loaded (`draft_n=0`); vision on
+  but not exercised; long-prefill cells are single-sample; 5% noise applies
+  and Coder decode varied 17.8–23.4 tok/s across three same-session runs.
+- Protocol deviations forced by ~1.4 tok/s llama.cpp speed: decode 128
+  tokens × 3 (not 368), prefill 419/1,488 tokens (not 8K/32K) plus two
+  single-sample Coder long-prefill cells at 5,699/22,541 tokens; six-problem
+  thinking-off in the main suite plus one thinking-on arm for Coder; thinking
+  probed on a short arithmetic question only.
 - Measured at DDR5-4000 with the RTX 4090 driving the display, not the
   5200 MT/s + iGPU audit baseline.
-- No DSpark/MTP drafter, concurrency, quantised KV, or contexts above 32K
-  were tested.
+- No concurrency, quantised KV, or contexts above the 22,541-token prompt
+  (Coder config is 131,072) were tested; IQ3_XXS was only tested at 32K.
 
 ## Related repositories
 

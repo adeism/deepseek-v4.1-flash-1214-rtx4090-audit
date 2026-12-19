@@ -37,9 +37,16 @@ benchmark artifacts here.
   Location: **`D:\llm-models\DeepSeek-V4.1-Flash-1214-GGUF\UD-IQ3_XXS\`**,
   first shard
   `DeepSeek-V4.1-Flash-1214-UD-IQ3_XXS-00001-of-00007.gguf`.
-  D: had **130.6 GiB free** right after download (check live; cannot hold a
-  second 1-bit/2-bit quant without deleting IQ3_XXS first). Models live
-  outside the repo; never commit or delete them without being asked.
+  **ISTA-DAS-Coder** is also installed: `ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-GGUF`
+  revision `0b1d5da5734d76375bdad4e72af85a420fde7af7`, `IQ2_XXS`, 191.67 GB /
+  178.51 GiB total, split across
+  `D:\Strata0213\data\models\deepseek-v4.1-flash-ISTA-DAS-Coder\` (5 shards,
+  67.17 GiB) and `D:\Strata0213\data\models\deepseek-v4.1-flash-shared\`
+  (Engram 103.00 GiB, DSpark 7.43 GiB, mmproj 0.91 GiB). The old Qwen3.8
+  experiment set `D:\StrataModels` (215.27 GiB) was deleted on 2026-12-19 to
+  free space; no active model was removed. D: had **192.3 GiB free** after the
+  Coder install; models live outside the repo; never commit or delete them
+  without being asked.
 - **Engine:** llama.cpp **b13400** (`1.2.0-dev`, build 13400, commit
   `e14727229`, Clang 22.1.8 Windows x86_64) at
   `C:\Users\MSI\qwen4-a3b-bench\llama-b13400\llama-server.exe`.
@@ -54,10 +61,50 @@ benchmark artifacts here.
   Only one engine/model on the GPU at a time. Port `18097` belongs to this
   DeepSeek audit. Ports `8080`/`18080` are an unrelated WSL web app.
 - **OpenCode:** the default remote model (`opencode-go/deepseek-v4.1-flash`)
-  stays; no local DeepSeek option is configured (the local server is an old
-  patched Strata 0.2.13 on `:18097`, not the `:18099` Strata provider). Do
-  not edit `C:\Users\MSI\.config\opencode\opencode.jsonc` unless the user
-  asks. The Qwen4/Swift local options use Strata on `:18099`.
+  stays; no local DeepSeek option is configured. The local server on `:18097`
+  is now the official ISTA-DAS-Coder (Strata 0.2.13), not the patched IQ3_XXS
+  server and not the `:18099` Strata provider. Do not edit
+  `C:\Users\MSI\.config\opencode\opencode.jsonc` unless the user asks. The
+  Qwen4/Swift local options use Strata on `:18099`.
+- **Strata official ISTA-DAS-Coder (tested 2026-12-19, currently running on
+  `:18097`):** installed through the stock isolated Strata 0.2.13 setup
+  (`setup.py --family deepseek41 --model ISTA-DAS-Coder --context 131072
+  --vision yes --port 18097 --data-dir D:\Strata0213\data --models-dir
+  D:\Strata0213\data\models --no-start --yes`) using the **signed official**
+  `strata-dsv41` 0.1.59 engine package
+  `D:\Strata0213\terminal\0.1.59\engine-dsv41\0.1.59-windows-x86_64-cuda-cuda13\strata-dsv41.exe`
+  (96,864,256 bytes, sha256 `0bfe5db49424d345e6ff56d0f2e96b12c0db0cabe5312d6d33ed9b1f75cf7d06`,
+  `--version` → `strata-dsv41 0.1.59 build 712fec6b4`), not the patched IQ3_XXS
+  binary. Pack `D:\Strata0213\data\packs\deepseek-v4.1-flash-ista-das-coder`
+  (25,784 tensors in 8 files, 2.5 MB metadata; Engram 2 layers × 24 hash
+  columns, DSpark 3 blocks, vision tower 32 blocks / token 129264). Config
+  `D:\Strata0213\terminal\0.1.59\strata-deepseek-v4.1-flash-ista-das-coder.json`
+  (sha256 `94a0db29…ef4e3b74`), args `--max-context 131072 --eos 1 --vision on
+  --dspark auto --dspark-conf 0.65 --reserve-mib 900`, model name
+  `deepseek-v4.1-flash`, port 18097; startup 48.1 s; `--dspark auto` left
+  DSpark unloaded (`draft_n=0`). Measured: decode 17.8 / 21.6 / 23.4 tok/s
+  (mean 20.93, 3×128); prefill 92.9 tok/s @419, 289.4 @1,488; supplementary
+  long prefill 780.0 @5,699 and 1,605.1 @22,541 (all four needle `48217`);
+  six-problem thinking-off **1/6** (`{A:267,B:6,C:394,D:100,E:157,F:89}`),
+  thinking-on **6/6** (`{A:401,B:4,C:269,D:385,E:115,F:89}`, 1,579 completion
+  tokens, 3,275 reasoning chars, 69.62 s); thinking probe 17×23 `391` (2.04 s,
+  61 chars, 21 tok); strict JSON valid (81 tok, 6.30 s); code `is_prime` 6/6
+  (78 tok, 5.85 s); identity answered "I am Claude, developed by Anthropic."
+  Engine log: CUDA0 weights 5.70 GB, experts 15.21 GB (1,730 of 7,680),
+  caches 0.12 GB, 492 MiB free; CPU lane 5,950 experts (51.2 GB) all copied
+  into RAM in 14.7 s, 24 threads; prompts in 4,096-token chunks; peak VRAM
+  23,680 MiB / min free 459 MiB (desktop included), RAM peak 89.5 GiB used /
+  38.2 GiB avail (suite 88.6 / 39.1); GPU power peak 447.2 W (long prefill),
+  temp 66 °C. Start/stop: `scripts\strata-coder\start_strata_coder.ps1 -Run`
+  / `stop_strata_coder.ps1` (PID file
+  `D:\Strata0213\logs\strata-coder.pid`, stdout
+  `strata-coder-stdout.log`); report `STRATA-CODER-2026-12.md`; raw
+  `results/strata-coder-2026-12/` (+ engine log/config/setup log). Caveats:
+  Coder keeps half the experts (192/384 per layer); general reasoning and
+  identity weaker in the quick suite; only synthetic code check; vision on
+  but untested; DSpark forced-on/parallel/NVMe-cold not tested; server was
+  left running for the user (PID 25436 at last check). Stop Coder before
+  starting patched IQ3_XXS or Swift `:18099`.
 - **Strata (patched, unofficial — tested 2026-12-19):** current Strata
   0.2.33/0.2.34 no longer runs DeepSeek. An isolated **Strata 0.2.13** terminal
   lives in `D:\Strata0213` (via `STRATA_DATA_DIR`, `LOCALAPPDATA`, `APPDATA`
@@ -141,9 +188,22 @@ Config: `--load-mode auto --lazy-mode on -ot per_layer_token_embd.weight=CPU
 - `patches/strata-v0.2.13-mixed-mxfp4-down.patch` — engine source patch
   (`src/dsv41/ds4_model.cu`, `ds4_gguf.cu`) against Strata tag `v0.2.13`.
 - `scripts/strata-patch/` — `start_strata_patched.ps1` (dry run; `-Run` starts
-  the isolated 0.2.13 server on :18097) and `stop_strata_patched.ps1`.
+  the isolated 0.2.13 patched-engine server on :18097) and
+  `stop_strata_patched.ps1`; write `D:\Strata0213\logs\<Label>.pid`.
 - `results/strata-patched-2026-12/` — raw patched-Strata suite
   (`strata-suite-20261219-174931.{json,csv}` + `-samples.csv`).
+- `STRATA-CODER-2026-12.md` — official ISTA-DAS-Coder on stock Strata 0.2.13
+  + signed official `strata-dsv41` 0.1.59: setup, speed, memory, quality
+  caveats.
+- `scripts/strata-coder/` — `start_strata_coder.ps1` (dry run; `-Run` starts
+  and waits for `ready:` + models + VRAM ≥ 15,000 MiB) and
+  `stop_strata_coder.ps1`; PID file `D:\Strata0213\logs\strata-coder.pid`.
+- `results/strata-coder-2026-12/` — raw Coder main suite
+  `strata-coder-suite-20261219-193807.{json,csv}` (+ `-samples.csv`),
+  thinking-on `strata-coder-reasoning-thinking-on-20261219-193946.*`,
+  long-prefill `strata-coder-prefill-long-20261219-194102.*`,
+  `strata-coder-setup.txt`, `strata-coder-engine.txt`,
+  `strata-coder-config.json`.
 - `logs/` (gitignored) — `download-iq3_xxs.log`, launch JSONs, server
   `-server.err` logs (stdout `.log` is normally empty; llama.cpp logs to
   stderr), PID files. Log paths in old raw JSONs still say
@@ -151,20 +211,36 @@ Config: `--load-mode auto --lazy-mode on -ot per_layer_token_embd.weight=CPU
   same files live here under `logs/`.
 - Model files live outside the repo (see above).
 
-## Local server start/stop (Windows, llama.cpp)
+## Local server start/stop (Windows, llama.cpp / Strata 0.2.13)
 
 - **One server at a time.** Before starting: `git status --short`, check port
   `18097` free, `nvidia-smi --query-gpu=memory.used,memory.free --format=csv,noheader`
-  (desktop idle ~1.6–1.9 GiB; Swift server holds ~19 GiB). If the Swift server
-  on `:18099` is needed by the user, verify it has no active requests before
-  stopping it (`GET http://127.0.0.1:18099/v1/status` → `activity.in_flight`,
+  (desktop idle ~1.1–1.9 GiB; Coder holds ~23.1 GiB VRAM + ~87 GiB RAM; Swift
+  holds ~19 GiB VRAM). If the Swift server on `:18099` is needed by the user,
+  verify it has no active requests before stopping it
+  (`GET http://127.0.0.1:18099/v1/status` → `activity.in_flight`,
   `last_request_at`), stop only that server's process tree, then start
-  DeepSeek. After DeepSeek tests, stop it and restart Swift 262K for OpenCode
-  (`..\qwen4-35b-a3b-rtx4090-audit\scripts\swift\start_strata_swift.ps1 -Label
-  swift-mtp-opencode -MaxContext 262144 -Run`). Never touch unrelated
-  processes (desktop, WSL web app on 8080/18080, etc.).
-- **Start:** `.\scripts\start_deepseek_v41.ps1 -Label deepseek-v41-iq3xxs-32k
-  -Port 18097 -Context 32768 -MoeCacheMiB 8192 -Threads 16 -LoadMode auto -Run`
+  DeepSeek. As of 2026-12-19 the **ISTA-DAS-Coder server is left running on
+  `:18097` (PID 25436, port 18097, 128K, vision on)** and the Swift `:18099`
+  server is stopped; do not kill Coder unless the user asks or you need the
+  GPU for another server.
+- **Start/stop Coder (official engine):**
+  `.\scripts\strata-coder\start_strata_coder.ps1 -Run` (dry run without
+  `-Run`) and `.\scripts\strata-coder\stop_strata_coder.ps1` (verifies PID
+  file `D:\Strata0213\logs\strata-coder.pid`, config path and engine child;
+  waits for port clear + idle VRAM). Startup ~48 s; server stdout log
+  `D:\Strata0213\logs\strata-coder-stdout.log`; engine log
+  `D:\Strata0213\terminal\0.1.59\strata-deepseek-v4.1-flash-ista-das-coder.log`.
+  Do not start the patched IQ3_XXS script while Coder holds the port.
+- **Patched IQ3_XXS (Strata 0.2.13):** stop Coder first, then
+  `.\scripts\strata-patch\start_strata_patched.ps1 -Label strata-deepseek-v4.1-iq3xxs -Run`
+  (dry run without `-Run`; writes `D:\Strata0213\logs\<Label>.pid` and
+  `-stdout.log`/`-stderr.log`) and `stop_strata_patched.ps1 -Label ...` to
+  stop. Startup ~45–60 s; RAM peak 119.3 GiB used; GPU experts 12.67 GB,
+  RAM store 89.8 GB. Do not assume both servers can run simultaneously.
+- **llama.cpp IQ3_XXS:** start with
+  `.\scripts\start_deepseek_v41.ps1 -Label deepseek-v41-iq3xxs-32k -Port 18097
+  -Context 32768 -MoeCacheMiB 8192 -Threads 16 -LoadMode auto -Run`
   (add `-ExtraArgs '-lv','4'` for loader/MoE-cache log evidence). Model load
   takes ~16–30 s. Ensure the start command is a short **foreground** call that
   returns once ready: do not leave the launcher as a background job that later

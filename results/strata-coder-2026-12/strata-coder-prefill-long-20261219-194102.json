@@ -1,0 +1,444 @@
+{
+  "schema_version": 1,
+  "suite": "deepseek-v41-2026-12",
+  "created_at": "2026-12-19T19:41:02+07:00",
+  "metadata": {
+    "timestamp": "2026-12-19T19:41:02+07:00",
+    "url": "http://127.0.0.1:18097",
+    "engine_label": "strata-0.2.13-official-dsv41-0.1.59-ISTA-DAS-Coder-131072k",
+    "requested_model": "deepseek-v4.1-flash",
+    "tests_requested": [
+      "prefill"
+    ],
+    "protocol": {
+      "prefill_tok_s": "server timings.prompt_per_second (fallback prompt_tokens / t_first_token)",
+      "decode_tok_s": "server timings.predicted_per_second (fallback (completion_tokens-1)/(total_s - ttft_s))",
+      "cache_prompt": false,
+      "sampling": {
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "top_k": 0,
+        "min_p": 0.0,
+        "seed": 42
+      },
+      "reasoning_cell_sampling": {
+        "temperature": 0.7,
+        "top_p": 0.9,
+        "seed": 42
+      },
+      "noise_rule": "differences below 5% treated as noise (audit rule)",
+      "vram_source": "nvidia-smi --query-gpu=memory.used (total board VRAM, includes ~1.9 GiB desktop)",
+      "ram_source": "psutil total - available (Windows physical RAM)",
+      "sampler_interval_s": 1.0
+    },
+    "system": {
+      "hostname": "PDEBZ",
+      "platform": "win32",
+      "python": "3.12.15",
+      "gpu": {
+        "name": "NVIDIA GeForce RTX 4090",
+        "memory_total_mib": 24564.0,
+        "memory_used_mib": 23678.0,
+        "memory_free_mib": 461.0,
+        "util_pct": 2.0,
+        "power_w": 31.66,
+        "temp_c": 39.0,
+        "driver": "616.92"
+      },
+      "ram": {
+        "total_gib": 127.7,
+        "avail_gib": 39.9,
+        "used_gib": 87.8,
+        "percent": 68.8
+      },
+      "disk_free_gb_model_drive": 72.09
+    },
+    "llama_server_version": "",
+    "launch": {
+      "exe": "D:\\Strata0213\\terminal\\0.1.59\\engine-dsv41\\0.1.59-windows-x86_64-cuda-cuda13\\strata-dsv41.exe",
+      "args": [
+        "--pack",
+        "D:\\Strata0213\\data\\packs\\deepseek-v4.1-flash-ista-das-coder",
+        "--max-context",
+        "131072",
+        "--eos",
+        "1",
+        "--vision",
+        "on",
+        "--dspark",
+        "auto",
+        "--dspark-conf",
+        "0.65",
+        "--reserve-mib",
+        "900"
+      ],
+      "cwd": "D:\\Strata0213\\terminal\\0.1.59",
+      "tokenizer": "D:\\Strata0213\\data\\packs\\deepseek-v4.1-flash-ista-das-coder\\tokenizer",
+      "model_name": "deepseek-v4.1-flash",
+      "arch": "deepseek41",
+      "log": "D:\\Strata0213\\terminal\\0.1.59\\strata-deepseek-v4.1-flash-ista-das-coder.log",
+      "lib_dirs": [
+        "D:\\Strata0213\\terminal\\0.1.59\\engine-dsv41\\0.1.59-windows-x86_64-cuda-cuda13"
+      ],
+      "port": 18097,
+      "engine_ready_s": 3600,
+      "gpu": 0,
+      "gpus_asked": true,
+      "args_written": [
+        "--pack",
+        "D:\\Strata0213\\data\\packs\\deepseek-v4.1-flash-ista-das-coder",
+        "--max-context",
+        "131072",
+        "--eos",
+        "1",
+        "--vision",
+        "on",
+        "--dspark",
+        "auto",
+        "--dspark-conf",
+        "0.65",
+        "--reserve-mib",
+        "900"
+      ]
+    },
+    "endpoints": {
+      "/v1/models": {
+        "object": "list",
+        "data": [
+          {
+            "id": "deepseek-v4.1-flash",
+            "object": "model",
+            "status": {
+              "value": "loaded"
+            },
+            "meta": {
+              "n_ctx": 131072
+            },
+            "architecture": {
+              "input_modalities": [
+                "text",
+                "image"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            }
+          }
+        ]
+      },
+      "/props": {
+        "model_alias": "deepseek-v4.1-flash",
+        "total_slots": 1,
+        "modalities": {
+          "vision": true
+        },
+        "build_info": "Strata ds4-0.1",
+        "n_ctx": 131072,
+        "chat_template_caps": {
+          "supports_tools": false,
+          "supports_tool_calls": false,
+          "supports_system_role": true,
+          "supports_parallel_tool_calls": false,
+          "supports_preserve_reasoning": false
+        }
+      }
+    }
+  },
+  "tests": {
+    "prefill": {
+      "status": "OK",
+      "description": "Cold prefill + needle retrieval at sized prompts, thinking off",
+      "method": {
+        "targets": [
+          8192,
+          32768
+        ],
+        "needle_code": "48217",
+        "max_tokens": 8,
+        "temperature": 0.0,
+        "cache_prompt": false,
+        "seed": 42
+      },
+      "runs": [
+        {
+          "cell": "prefill",
+          "status": "OK",
+          "error": "",
+          "http_status": 200,
+          "prompt_tokens": 5699,
+          "completion_tokens": 3,
+          "reasoning_tokens": null,
+          "ttft_ms": 7317.9,
+          "t_first_reasoning_s": null,
+          "t_first_content_s": 7.3179,
+          "total_s": 7.3794,
+          "prefill_tok_s": 780.0,
+          "decode_tok_s": 48.9,
+          "wall_prefill_tok_s": 778.8,
+          "wall_decode_tok_s": 32.5,
+          "finish_reason": "stop",
+          "chunks": 4,
+          "usage": {
+            "prompt_tokens": 5699,
+            "completion_tokens": 3,
+            "total_tokens": 5702,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 5699,
+            "prompt_ms": 7306.7,
+            "prompt_per_token_ms": 1.282,
+            "prompt_per_second": 780.0,
+            "predicted_n": 3,
+            "predicted_ms": 61.4,
+            "predicted_per_token_ms": 20.467,
+            "predicted_per_second": 48.9,
+            "draft_n": 0,
+            "draft_n_accepted": 0
+          },
+          "server_log_tail": "[strata] 2026-12-19 19:37:06 engine started: D:\\Strata0213\\terminal\\0.1.59\\engine-dsv41\\0.1.59-windows-x86_64-cuda-cuda13\\strata-dsv41.exe --serve --pack D:\\Strata0213\\data\\packs\\deepseek-v4.1-flash-ista-das-coder --max-context 131072 --eos 1 --vision on --dspark auto --dspark-conf 0.65 --reserve-mib 900\nds4: tensor parallel 2 -> 1: the experts' 256-value blocks split n_ff 2304 no other way (each GPU its own layers)\nds4: prompts in chunks of 4096 tokens (the experts are copied into RAM, 24 GiB of graphics memory; --prefill-chunk N changes it)\nds4: the one-GPU decode path (in-place pulls, windows streamed, landings): off (v1.1.27's path: DS4_STREAM=0, nothing streams)\nds4: DSpark not loaded: the routed experts (66 GB) are far more than the GPU holds (23 GB), where its verify rounds read 3.3x a token's bytes and gain nothing (--dspark on loads it anyway)\nds4: the experts VRAM leaves over (~50.8 GB) are read in place from the model's files (--mmap-experts off copies them into RAM) (97.8 GB of RAM free to keep them: the most-routed 50.8 GB read ahead; prompts in chunks of 32768)\nds4: --mmap-experts auto: the CPU lane's experts (51.5 GB) fit the RAM this process can get (64.0 GB beside 9 GB for the rest): copied in at load, no demand store (--mmap-experts on keeps them in place)\nds4: 5950 of the CPU lane's 5950 experts copied into RAM (51.2 GB, 1 NUMA part) in 14.7 s\nds4: CPU lane: cores, 24 threads (measured, 4 experts of one token a call: cores 0.86 ms, pcores 1.40 ms)\nds4: prompt path: the chunked pass from 96 tokens, windows of 16 below\nds4: CUDA0 layers [0, 39] + head: weights 5.70 GB, experts 15.21 GB (1730 of 7680 in VRAM), caches 0.12 GB, 492 MiB free\nds4: 5950 routed experts on the CPU lane (51.2 GB): 5950 copied into RAM (1 NUMA parts), the rest in place in the model's files; 24 threads\nmaya ds4 serve: GEN <max_new> [keys] <ids>; GENI <max_new> [keys] <pictures> <ids>; STOP, QUIT\nds4 slots: folder D:\\Strata0213\\terminal\\0.1.59\\ds4-slots: 0 conversation(s) kept from earlier runs (0.00 GB)\nmaya ds4 serve: prompt 15 tokens = 0 reused + 15 read in 704 ms (21.3 tok/s), 8 generated in 390 ms (20.51 tok/s); CPU lane 44.1% of the experts\nmaya ds4 serve: prompt 19 tokens = 0 reused + 19 read in 490 ms (38.8 tok/s), 10 generated in 487 ms (20.51 tok/s); CPU lane 47.5% of the experts\nmaya ds4 serve: prompt 49 tokens = 0 reused + 49 read in 1078 ms (45.5 tok/s), 128 generated in 7196 ms (17.79 tok/s); CPU lane 49.5% of the experts\nmaya ds4 serve: prompt 48 tokens = 0 reused + 48 read in 774 ms (62.0 tok/s), 128 generated in 5934 ms (21.57 tok/s); CPU lane 43.1% of the experts\nmaya ds4 serve: prompt 49 tokens = 0 reused + 49 read in 768 ms (63.8 tok/s), 128 generated in 5468 ms (23.41 tok/s); CPU lane 39.0% of the experts\nmaya ds4 serve: prompt 419 tokens = 0 reused + 419 read in 4511 ms (92.9 tok/s), 3 generated in 72 ms (41.43 tok/s); CPU lane 22.6% of the experts\nmaya ds4 serve: prompt 1488 tokens = 0 reused + 1488 read in 5142 ms (289.4 tok/s), 3 generated in 95 ms (31.57 tok/s); CPU lane 9.1% of the experts\nds4 slots: saved a 1490-token conversation (0.01 GB in RAM in 0.0 s); 1 in RAM, 0 in D:\\Strata0213\\terminal\\0.1.59\\ds4-slots\nmaya ds4 serve: prompt 239 tokens = 0 reused + 239 read in 3488 ms (68.5 tok/s), 37 generated in 2109 ms (17.54 tok/s); CPU lane 8.9% of the experts\nmaya ds4 serve: prompt 48 tokens = 0 reused + 48 read in 986 ms (48.7 tok/s), 21 generated in 1051 ms (19.98 tok/s); CPU lane 9.9% of the experts\nmaya ds4 serve: prompt 72 tokens = 0 reused + 72 read in 1526 ms (47.2 tok/s), 81 generated in 4755 ms (17.03 tok/s); CPU lane 12.2% of the experts\nmaya ds4 serve: prompt 41 tokens = 0 reused + 41 read in 961 ms (42.7 tok/s), 78 generated in 4889 ms (15.96 tok/s); CPU lane 14.0% of the experts\nmaya ds4 serve: prompt 253 tokens = 0 reused + 253 read in 3372 ms (75.0 tok/s), 1536 generated in 64717 ms (23.73 tok/s); CPU lane 18.6% of the experts\nmaya ds4 serve: prompt 1806 tokens = 1789 reused + 17 read in 370 ms (45.9 tok/s), 26 generated in 1145 ms (22.72 tok/s); CPU lane 18.8% of the experts\nds4 slots: saved a 1831-token conversation (0.01 GB in RAM in 0.0 s); 2 in RAM, 0 in D:\\Strata0213\\terminal\\0.1.59\\ds4-slots\nmaya ds4 serve: prompt 5699 tokens = 0 reused + 5699 read in 7307 ms (780.0 tok/s), 3 generated in 61 ms (48.85 tok/s); CPU lane 9.9% of the experts\n",
+          "sampling": {
+            "samples": 7,
+            "peak_gpu_used_mib": 23680.0,
+            "min_gpu_used_mib": 23680.0,
+            "mean_gpu_used_mib": 23680.0,
+            "peak_gpu_free_mib": 459.0,
+            "min_gpu_free_mib": 459.0,
+            "mean_gpu_free_mib": 459.0,
+            "peak_gpu_util_pct": 100.0,
+            "min_gpu_util_pct": 46.0,
+            "mean_gpu_util_pct": 83.9,
+            "peak_gpu_power_w": 368.4,
+            "min_gpu_power_w": 26.9,
+            "mean_gpu_power_w": 248.9,
+            "peak_gpu_temp_c": 58.0,
+            "min_gpu_temp_c": 39.0,
+            "mean_gpu_temp_c": 51.0,
+            "peak_ram_used_gib": 88.4,
+            "min_ram_used_gib": 88.0,
+            "mean_ram_used_gib": 88.1,
+            "peak_ram_avail_gib": 39.7,
+            "min_ram_avail_gib": 39.3,
+            "mean_ram_avail_gib": 39.6
+          },
+          "content": "48217",
+          "reasoning_chars": 0,
+          "reasoning_tail": "",
+          "raw_tail": [
+            "{\"id\": \"chatcmpl-eac4d9a5c1af42619670a6b7\", \"object\": \"chat.completion.chunk\", \"created\": 1797684063, \"model\": \"deepseek-v4.1-flash\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": \"\"}, \"finish_reason\": null}]}",
+            "{\"id\": \"chatcmpl-eac4d9a5c1af42619670a6b7\", \"object\": \"chat.completion.chunk\", \"created\": 1797684063, \"model\": \"deepseek-v4.1-flash\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"482\"}, \"finish_reason\": null}]}"
+          ],
+          "target_tokens": 8192,
+          "prompt_chars": 33259,
+          "correct": true,
+          "note": "needle-in-haystack target ~8192 tokens; expects 48217"
+        },
+        {
+          "cell": "prefill",
+          "status": "OK",
+          "error": "",
+          "http_status": 200,
+          "prompt_tokens": 22541,
+          "completion_tokens": 3,
+          "reasoning_tokens": null,
+          "ttft_ms": 14111.0,
+          "t_first_reasoning_s": null,
+          "t_first_content_s": 14.111,
+          "total_s": 14.1851,
+          "prefill_tok_s": 1605.1,
+          "decode_tok_s": 40.6,
+          "wall_prefill_tok_s": 1597.4,
+          "wall_decode_tok_s": 27.0,
+          "finish_reason": "stop",
+          "chunks": 4,
+          "usage": {
+            "prompt_tokens": 22541,
+            "completion_tokens": 3,
+            "total_tokens": 22544,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 22541,
+            "prompt_ms": 14043.2,
+            "prompt_per_token_ms": 0.623,
+            "prompt_per_second": 1605.1,
+            "predicted_n": 3,
+            "predicted_ms": 73.9,
+            "predicted_per_token_ms": 24.633,
+            "predicted_per_second": 40.6,
+            "draft_n": 0,
+            "draft_n_accepted": 0
+          },
+          "server_log_tail": "[strata] 2026-12-19 19:37:06 engine started: D:\\Strata0213\\terminal\\0.1.59\\engine-dsv41\\0.1.59-windows-x86_64-cuda-cuda13\\strata-dsv41.exe --serve --pack D:\\Strata0213\\data\\packs\\deepseek-v4.1-flash-ista-das-coder --max-context 131072 --eos 1 --vision on --dspark auto --dspark-conf 0.65 --reserve-mib 900\nds4: tensor parallel 2 -> 1: the experts' 256-value blocks split n_ff 2304 no other way (each GPU its own layers)\nds4: prompts in chunks of 4096 tokens (the experts are copied into RAM, 24 GiB of graphics memory; --prefill-chunk N changes it)\nds4: the one-GPU decode path (in-place pulls, windows streamed, landings): off (v1.1.27's path: DS4_STREAM=0, nothing streams)\nds4: DSpark not loaded: the routed experts (66 GB) are far more than the GPU holds (23 GB), where its verify rounds read 3.3x a token's bytes and gain nothing (--dspark on loads it anyway)\nds4: the experts VRAM leaves over (~50.8 GB) are read in place from the model's files (--mmap-experts off copies them into RAM) (97.8 GB of RAM free to keep them: the most-routed 50.8 GB read ahead; prompts in chunks of 32768)\nds4: --mmap-experts auto: the CPU lane's experts (51.5 GB) fit the RAM this process can get (64.0 GB beside 9 GB for the rest): copied in at load, no demand store (--mmap-experts on keeps them in place)\nds4: 5950 of the CPU lane's 5950 experts copied into RAM (51.2 GB, 1 NUMA part) in 14.7 s\nds4: CPU lane: cores, 24 threads (measured, 4 experts of one token a call: cores 0.86 ms, pcores 1.40 ms)\nds4: prompt path: the chunked pass from 96 tokens, windows of 16 below\nds4: CUDA0 layers [0, 39] + head: weights 5.70 GB, experts 15.21 GB (1730 of 7680 in VRAM), caches 0.12 GB, 492 MiB free\nds4: 5950 routed experts on the CPU lane (51.2 GB): 5950 copied into RAM (1 NUMA parts), the rest in place in the model's files; 24 threads\nmaya ds4 serve: GEN <max_new> [keys] <ids>; GENI <max_new> [keys] <pictures> <ids>; STOP, QUIT\nds4 slots: folder D:\\Strata0213\\terminal\\0.1.59\\ds4-slots: 0 conversation(s) kept from earlier runs (0.00 GB)\nmaya ds4 serve: prompt 15 tokens = 0 reused + 15 read in 704 ms (21.3 tok/s), 8 generated in 390 ms (20.51 tok/s); CPU lane 44.1% of the experts\nmaya ds4 serve: prompt 19 tokens = 0 reused + 19 read in 490 ms (38.8 tok/s), 10 generated in 487 ms (20.51 tok/s); CPU lane 47.5% of the experts\nmaya ds4 serve: prompt 49 tokens = 0 reused + 49 read in 1078 ms (45.5 tok/s), 128 generated in 7196 ms (17.79 tok/s); CPU lane 49.5% of the experts\nmaya ds4 serve: prompt 48 tokens = 0 reused + 48 read in 774 ms (62.0 tok/s), 128 generated in 5934 ms (21.57 tok/s); CPU lane 43.1% of the experts\nmaya ds4 serve: prompt 49 tokens = 0 reused + 49 read in 768 ms (63.8 tok/s), 128 generated in 5468 ms (23.41 tok/s); CPU lane 39.0% of the experts\nmaya ds4 serve: prompt 419 tokens = 0 reused + 419 read in 4511 ms (92.9 tok/s), 3 generated in 72 ms (41.43 tok/s); CPU lane 22.6% of the experts\nmaya ds4 serve: prompt 1488 tokens = 0 reused + 1488 read in 5142 ms (289.4 tok/s), 3 generated in 95 ms (31.57 tok/s); CPU lane 9.1% of the experts\nds4 slots: saved a 1490-token conversation (0.01 GB in RAM in 0.0 s); 1 in RAM, 0 in D:\\Strata0213\\terminal\\0.1.59\\ds4-slots\nmaya ds4 serve: prompt 239 tokens = 0 reused + 239 read in 3488 ms (68.5 tok/s), 37 generated in 2109 ms (17.54 tok/s); CPU lane 8.9% of the experts\nmaya ds4 serve: prompt 48 tokens = 0 reused + 48 read in 986 ms (48.7 tok/s), 21 generated in 1051 ms (19.98 tok/s); CPU lane 9.9% of the experts\nmaya ds4 serve: prompt 72 tokens = 0 reused + 72 read in 1526 ms (47.2 tok/s), 81 generated in 4755 ms (17.03 tok/s); CPU lane 12.2% of the experts\nmaya ds4 serve: prompt 41 tokens = 0 reused + 41 read in 961 ms (42.7 tok/s), 78 generated in 4889 ms (15.96 tok/s); CPU lane 14.0% of the experts\nmaya ds4 serve: prompt 253 tokens = 0 reused + 253 read in 3372 ms (75.0 tok/s), 1536 generated in 64717 ms (23.73 tok/s); CPU lane 18.6% of the experts\nmaya ds4 serve: prompt 1806 tokens = 1789 reused + 17 read in 370 ms (45.9 tok/s), 26 generated in 1145 ms (22.72 tok/s); CPU lane 18.8% of the experts\nds4 slots: saved a 1831-token conversation (0.01 GB in RAM in 0.0 s); 2 in RAM, 0 in D:\\Strata0213\\terminal\\0.1.59\\ds4-slots\nmaya ds4 serve: prompt 5699 tokens = 0 reused + 5699 read in 7307 ms (780.0 tok/s), 3 generated in 61 ms (48.85 tok/s); CPU lane 9.9% of the experts\nds4 slots: saved a 5701-token conversation (0.02 GB in RAM in 0.0 s); 3 in RAM, 0 in D:\\Strata0213\\terminal\\0.1.59\\ds4-slots\nmaya ds4 serve: prompt 22541 tokens = 0 reused + 22541 read in 14043 ms (1605.1 tok/s), 3 generated in 74 ms (40.59 tok/s); CPU lane 4.2% of the experts\n",
+          "sampling": {
+            "samples": 22,
+            "peak_gpu_used_mib": 23680.0,
+            "min_gpu_used_mib": 23680.0,
+            "mean_gpu_used_mib": 23680.0,
+            "peak_gpu_free_mib": 459.0,
+            "min_gpu_free_mib": 459.0,
+            "mean_gpu_free_mib": 459.0,
+            "peak_gpu_util_pct": 100.0,
+            "min_gpu_util_pct": 0.0,
+            "mean_gpu_util_pct": 80.3,
+            "peak_gpu_power_w": 447.2,
+            "min_gpu_power_w": 26.9,
+            "mean_gpu_power_w": 294.6,
+            "peak_gpu_temp_c": 66.0,
+            "min_gpu_temp_c": 39.0,
+            "mean_gpu_temp_c": 55.0,
+            "peak_ram_used_gib": 89.5,
+            "min_ram_used_gib": 88.0,
+            "mean_ram_used_gib": 88.6,
+            "peak_ram_avail_gib": 39.7,
+            "min_ram_avail_gib": 38.2,
+            "mean_ram_avail_gib": 39.1
+          },
+          "content": "48217",
+          "reasoning_chars": 0,
+          "reasoning_tail": "",
+          "raw_tail": [
+            "{\"id\": \"chatcmpl-a751f4e438aa4d90b53dd494\", \"object\": \"chat.completion.chunk\", \"created\": 1797684070, \"model\": \"deepseek-v4.1-flash\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": \"\"}, \"finish_reason\": null}]}",
+            "{\"id\": \"chatcmpl-a751f4e438aa4d90b53dd494\", \"object\": \"chat.completion.chunk\", \"created\": 1797684070, \"model\": \"deepseek-v4.1-flash\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"482\"}, \"finish_reason\": null}]}"
+          ],
+          "target_tokens": 32768,
+          "prompt_chars": 132198,
+          "correct": true,
+          "note": "needle-in-haystack target ~32768 tokens; expects 48217"
+        }
+      ]
+    }
+  },
+  "updated_at": "2026-12-19T19:41:24+07:00",
+  "sampling_summary": {
+    "idle_before": {
+      "samples": 2,
+      "peak_gpu_used_mib": 23678.0,
+      "min_gpu_used_mib": 23678.0,
+      "mean_gpu_used_mib": 23678.0,
+      "peak_gpu_free_mib": 461.0,
+      "min_gpu_free_mib": 461.0,
+      "mean_gpu_free_mib": 461.0,
+      "peak_gpu_util_pct": 2.0,
+      "min_gpu_util_pct": 2.0,
+      "mean_gpu_util_pct": 2.0,
+      "peak_gpu_power_w": 31.7,
+      "min_gpu_power_w": 31.7,
+      "mean_gpu_power_w": 31.7,
+      "peak_gpu_temp_c": 39.0,
+      "min_gpu_temp_c": 39.0,
+      "mean_gpu_temp_c": 39.0,
+      "peak_ram_used_gib": 87.8,
+      "min_ram_used_gib": 87.8,
+      "mean_ram_used_gib": 87.8,
+      "peak_ram_avail_gib": 39.9,
+      "min_ram_avail_gib": 39.9,
+      "mean_ram_avail_gib": 39.9
+    },
+    "cells": {
+      "idle_after": {
+        "samples": 1,
+        "peak_gpu_used_mib": 23680.0,
+        "min_gpu_used_mib": 23680.0,
+        "mean_gpu_used_mib": 23680.0,
+        "peak_gpu_free_mib": 459.0,
+        "min_gpu_free_mib": 459.0,
+        "mean_gpu_free_mib": 459.0,
+        "peak_gpu_util_pct": 8.0,
+        "min_gpu_util_pct": 8.0,
+        "mean_gpu_util_pct": 8.0,
+        "peak_gpu_power_w": 86.8,
+        "min_gpu_power_w": 86.8,
+        "mean_gpu_power_w": 86.8,
+        "peak_gpu_temp_c": 47.0,
+        "min_gpu_temp_c": 47.0,
+        "mean_gpu_temp_c": 47.0,
+        "peak_ram_used_gib": 89.5,
+        "min_ram_used_gib": 89.5,
+        "mean_ram_used_gib": 89.5,
+        "peak_ram_avail_gib": 38.2,
+        "min_ram_avail_gib": 38.2,
+        "mean_ram_avail_gib": 38.2
+      },
+      "idle_before": {
+        "samples": 2,
+        "peak_gpu_used_mib": 23678.0,
+        "min_gpu_used_mib": 23678.0,
+        "mean_gpu_used_mib": 23678.0,
+        "peak_gpu_free_mib": 461.0,
+        "min_gpu_free_mib": 461.0,
+        "mean_gpu_free_mib": 461.0,
+        "peak_gpu_util_pct": 2.0,
+        "min_gpu_util_pct": 2.0,
+        "mean_gpu_util_pct": 2.0,
+        "peak_gpu_power_w": 31.7,
+        "min_gpu_power_w": 31.7,
+        "mean_gpu_power_w": 31.7,
+        "peak_gpu_temp_c": 39.0,
+        "min_gpu_temp_c": 39.0,
+        "mean_gpu_temp_c": 39.0,
+        "peak_ram_used_gib": 87.8,
+        "min_ram_used_gib": 87.8,
+        "mean_ram_used_gib": 87.8,
+        "peak_ram_avail_gib": 39.9,
+        "min_ram_avail_gib": 39.9,
+        "mean_ram_avail_gib": 39.9
+      },
+      "prefill": {
+        "samples": 22,
+        "peak_gpu_used_mib": 23680.0,
+        "min_gpu_used_mib": 23680.0,
+        "mean_gpu_used_mib": 23680.0,
+        "peak_gpu_free_mib": 459.0,
+        "min_gpu_free_mib": 459.0,
+        "mean_gpu_free_mib": 459.0,
+        "peak_gpu_util_pct": 100.0,
+        "min_gpu_util_pct": 0.0,
+        "mean_gpu_util_pct": 80.3,
+        "peak_gpu_power_w": 447.2,
+        "min_gpu_power_w": 26.9,
+        "mean_gpu_power_w": 294.6,
+        "peak_gpu_temp_c": 66.0,
+        "min_gpu_temp_c": 39.0,
+        "mean_gpu_temp_c": 55.0,
+        "peak_ram_used_gib": 89.5,
+        "min_ram_used_gib": 88.0,
+        "mean_ram_used_gib": 88.6,
+        "peak_ram_avail_gib": 39.7,
+        "min_ram_avail_gib": 38.2,
+        "mean_ram_avail_gib": 39.1
+      }
+    },
+    "idle_after": {
+      "samples": 1,
+      "peak_gpu_used_mib": 23680.0,
+      "min_gpu_used_mib": 23680.0,
+      "mean_gpu_used_mib": 23680.0,
+      "peak_gpu_free_mib": 459.0,
+      "min_gpu_free_mib": 459.0,
+      "mean_gpu_free_mib": 459.0,
+      "peak_gpu_util_pct": 8.0,
+      "min_gpu_util_pct": 8.0,
+      "mean_gpu_util_pct": 8.0,
+      "peak_gpu_power_w": 86.8,
+      "min_gpu_power_w": 86.8,
+      "mean_gpu_power_w": 86.8,
+      "peak_gpu_temp_c": 47.0,
+      "min_gpu_temp_c": 47.0,
+      "mean_gpu_temp_c": 47.0,
+      "peak_ram_used_gib": 89.5,
+      "min_ram_used_gib": 89.5,
+      "mean_ram_used_gib": 89.5,
+      "peak_ram_avail_gib": 38.2,
+      "min_ram_avail_gib": 38.2,
+      "mean_ram_avail_gib": 38.2
+    },
+    "samples_csv": "D:\\Github\\deepseek-v4.1-flash-1214-rtx4090-audit\\results\\strata-coder-2026-12\\strata-coder-prefill-long-20261219-194102-samples.csv"
+  }
+}
