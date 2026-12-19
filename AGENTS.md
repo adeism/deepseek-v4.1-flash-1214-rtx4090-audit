@@ -1,0 +1,249 @@
+# AGENTS.md — DeepSeek-V4.1-Flash-1214 RTX 4090 audit repo guide
+
+## Purpose
+
+This repository is the local audit of **DeepSeek-V4.1-Flash-1214**
+(`unsloth/DeepSeek-V4.1-Flash-1214-GGUF`, `UD-IQ3_XXS`, 394.7 GB, 7 shards) on
+one **RTX 4090 24 GB** with **128 GB DDR5** under Windows 11. It records the
+measured feasibility test, quant selection, scripts, raw JSON/CSV, and
+caveats. Every number in the docs was measured on this machine unless marked
+as upstream; conclusions must stay tied to logs and raw JSON.
+
+This repo was split out of `D:\Github\qwen4-35b-a3b-rtx4090-audit` (Qwen4 /
+Swift audits) so each model has its own repository. Do not commit Qwen4/Swift
+benchmark artifacts here.
+
+## Language and style
+
+- **All tracked repository content must be in English** (docs, scripts,
+  comments, strings, JSON keys/text, CSV headers). Chat replies may be in
+  Indonesian if the user writes Indonesian.
+- Preserve measured numbers, tables, paths, and caveats exactly; never invent
+  or "fix" a measured value. Use English number formatting in prose.
+
+## Hardware, model, and software context (as of 2026-12-19)
+
+- **Machine drift:** 4×32 GB Corsair DDR5-5200 modules running at **4000
+  MT/s**, display on the **RTX 4090** (1920×1080@60; Intel UHD 770 present but
+  idle), desktop idle VRAM **~1.6–1.9 GiB**. The user plans to restore
+  5200 MT/s + iGPU later; do not alter BIOS/display/RAM settings yourself, and
+  state which machine state a measurement came from.
+- **Model:** `unsloth/DeepSeek-V4.1-Flash-1214-GGUF`, revision
+  `d84dcdef7b153330554f89c54070152486b12b8f` (last modified 2026-12-15),
+  quant **`UD-IQ3_XXS`**: 394.7 GB / **367.63 GiB** in 7 shards, 233.5 GB
+  non-Engram weights + 161.3 GB Q6_K Engram table (`per_layer_token_embd.weight`
+  = 153,813 MiB) in shard 7. Architecture `deepseek41`: 40 blocks, 384 experts
+  (6 used), embedding 5120, expert FF 2304, 1M training context.
+  Location: **`D:\llm-models\DeepSeek-V4.1-Flash-1214-GGUF\UD-IQ3_XXS\`**,
+  first shard
+  `DeepSeek-V4.1-Flash-1214-UD-IQ3_XXS-00001-of-00007.gguf`.
+  D: had **130.6 GiB free** right after download (check live; cannot hold a
+  second 1-bit/2-bit quant without deleting IQ3_XXS first). Models live
+  outside the repo; never commit or delete them without being asked.
+- **Engine:** llama.cpp **b13400** (`1.2.0-dev`, build 13400, commit
+  `e14727229`, Clang 22.1.8 Windows x86_64) at
+  `C:\Users\MSI\qwen4-a3b-bench\llama-b13400\llama-server.exe`.
+  CUDA 13 runtime DLLs (`cudart64_13.dll`, `cublas64_13.dll`, ...) live in
+  `C:\Users\MSI\.unsloth\studio\unsloth_studio\Lib\site-packages\torch\lib`
+  and must be prepended to `PATH`; without them b13400 has no CUDA backend and
+  fails with `MoE cache requires a GPU backend`. `scripts\start_deepseek_v41.ps1`
+  does this automatically.
+- **Same GPU, other models (separate repo):** Qwen4/Swift Strata server on
+  `127.0.0.1:18099` (`swift-mtp-opencode`, model
+  `qwen4-35b-a3b-ukisai-gsq-rco-iq3_s`, ctx 262144), Basalt on `:18098`.
+  Only one engine/model on the GPU at a time. Port `18097` belongs to this
+  DeepSeek audit. Ports `8080`/`18080` are an unrelated WSL web app.
+- **OpenCode:** the default remote model (`opencode-go/deepseek-v4.1-flash`)
+  stays; no local DeepSeek option is configured because 1.4 tok/s is not
+  interactive. Do not edit `C:\Users\MSI\.config\opencode\opencode.jsonc`
+  unless the user asks. The Qwen4/Swift local options use Strata on `:18099`.
+
+## Measured results summary (2026-12-19, final config)
+
+Config: `--load-mode auto --lazy-mode on -ot per_layer_token_embd.weight=CPU
+-cmoe --moe-cache-mib 8192 --parallel 1 --threads 16 --threads-batch 16
+--batch-size 2048 --ubatch-size 512 --ctx-size 32768 --jinja
+--reasoning-format deepseek --cache-ram 0 --metrics -lv 4`, port 18097.
+
+- Decode: **1.323 / 1.417 / 1.443 tok/s** (3 × 128 tokens, thinking off) →
+  mean **1.394 tok/s**.
+- Prefill + needle: **9.614 tok/s @419 tokens**, **16.842 tok/s @1,488
+  tokens**; both retrieved `48217`.
+- Smoke `DEEPSEEK_V41_OK`; identity "DeepSeek, developed by DeepSeek
+  (深度求索)"; strict JSON valid; Python `is_prime` 6/6; six-problem thinking
+  off **3/6** (`{A:400,B:5,C:779,D:385,E:115,F:89}`); thinking probe 17×23
+  effort 75 returned `391` with 59 reasoning chars.
+- Memory: loaded idle VRAM 23,101 MiB used / 1,038 free; suite peak 23,167 MiB
+  used / 972 free; RAM loaded idle 100.9 GiB used / 26.8 avail; **peak 127.7
+  GiB used / 0.0 avail** during thinking probe (near-OOM); llama WS peaked
+  82.8 GiB then Windows trimmed it to 33.8 GiB. GPU power peak 119.3 W, avg
+  util 12–37% per cell → storage/transfer bound, not compute bound.
+- Engine log evidence: `CUDA0 MoE cache size = 8148.96 MiB for 213907.50 MiB
+  of host experts`; `pinned 60952.50 of 213907.50 MiB of mmap'd weights`;
+  `149.37 GiB of unpinned mmap'd host experts ... direct I/O on`;
+  `moe_cache_reader ... direct I/O, 8 threads, 32 pinned slots of 2 MiB`;
+  `CUDA0 model buffer 8053.24 MiB`; KV buffers 30+60+40 = 130 MiB at 32K;
+  `compute buffer size 4725.76 MiB`.
+- Tuning probes (single-sample, in `results/deepseek-2026-12/`): explicit
+  `--load-mode mmap` decode 0.810 tok/s (64 tok) vs `auto` 1.325 tok/s (auto
+  lets CUDA/Windows pin up to RAM/2−4 GiB of hot host experts: 60,952.5 MiB);
+  `auto + moe 6144 + ubatch 1024` decode 1.068 tok/s (32 tok), prefill 9.664
+  tok/s @419, VRAM 19,137 MiB / 5,002 free. Chosen config: auto + 8192 + ub
+  512.
+
+## Repository layout / where to look first
+
+- `README.md` — overview, quant table, results table, quick start, caveats.
+- `DEEPSEEK-V41-FLASH-2026-12.md` — full report (method, per-cell tables,
+  log evidence, tuning probes, limitations, reproduction).
+- `scripts/start_deepseek_v41.ps1` — dry-run launcher; `-Run` starts the
+  server on `:18097`; prepends CUDA DLL dir; waits for log `model loaded` +
+  `listening on`, `/health`, VRAM ≥ 5,000 MiB; writes `logs\<Label>.pid`,
+  `-launch.json`, `-server.log`, `-server.err`.
+- `scripts/stop_deepseek_v41.ps1` — verifies PID is `llama-server.exe` running
+  DeepSeek before stopping; waits for port clear + VRAM idle.
+- `scripts/bench_deepseek_v41.py` — SSE benchmark client: smoke, identity,
+  decode, prefill+needle, six-problem, thinking probe, strict JSON, code task;
+  per-cell GPU/RAM sampler; incremental JSON + flat CSV + samples CSV.
+- `results/deepseek-2026-12/` — final suite
+  `deepseek-v41-iq3xxs-b13400-20261219-162917.{json,csv}` (+ `-samples.csv`)
+  and probe files `deepseek-v41-probe-{20261219-161652,auto-20261219-162148,pre512-20261219-162421,ub1024-20261219-162551}.*`.
+  Never overwrite/delete old results; add timestamped descriptive files.
+- `logs/` (gitignored) — `download-iq3_xxs.log`, launch JSONs, server
+  `-server.err` logs (stdout `.log` is normally empty; llama.cpp logs to
+  stderr), PID files. Log paths in old raw JSONs still say
+  `qwen4-...\logs\deepseek\...` because the test predates the repo split; the
+  same files live here under `logs/`.
+- Model files live outside the repo (see above).
+
+## Local server start/stop (Windows, llama.cpp)
+
+- **One server at a time.** Before starting: `git status --short`, check port
+  `18097` free, `nvidia-smi --query-gpu=memory.used,memory.free --format=csv,noheader`
+  (desktop idle ~1.6–1.9 GiB; Swift server holds ~19 GiB). If the Swift server
+  on `:18099` is needed by the user, verify it has no active requests before
+  stopping it (`GET http://127.0.0.1:18099/v1/status` → `activity.in_flight`,
+  `last_request_at`), stop only that server's process tree, then start
+  DeepSeek. After DeepSeek tests, stop it and restart Swift 262K for OpenCode
+  (`..\qwen4-35b-a3b-rtx4090-audit\scripts\swift\start_strata_swift.ps1 -Label
+  swift-mtp-opencode -MaxContext 262144 -Run`). Never touch unrelated
+  processes (desktop, WSL web app on 8080/18080, etc.).
+- **Start:** `.\scripts\start_deepseek_v41.ps1 -Label deepseek-v41-iq3xxs-32k
+  -Port 18097 -Context 32768 -MoeCacheMiB 8192 -Threads 16 -LoadMode auto -Run`
+  (add `-ExtraArgs '-lv','4'` for loader/MoE-cache log evidence). Model load
+  takes ~16–30 s. Ensure the start command is a short **foreground** call that
+  returns once ready: do not leave the launcher as a background job that later
+  exits, because the harness may reap the child process tree when that job
+  ends (observed: server disappeared right after the background launcher
+  exited). Wait for `READY pid=... vram_used=...`, then verify the server
+  persists with `/health`.
+- **Stop:** `.\scripts\stop_deepseek_v41.ps1 -Label deepseek-v41-iq3xxs-32k
+  -Port 18097`. It checks the PID command line; then wait for port clear and
+  VRAM back to desktop idle.
+- `/v1/status` does not exist on llama-server; use `/health`, `/props`,
+  `/v1/models`, `/metrics` (only if `--metrics`). Server stdout log is empty;
+  logs are in `logs\<Label>-server.err`. `/props` showed `total_slots=1`,
+  `n_ctx=32768`, `build_info b13400-e14727229`, `modalities.vision=false`.
+- `--moe-cache-mib auto` is rejected by b13400; pass an explicit value.
+- Processing flags that matter: `--lazy-mode on` requires mmap; `--load-mode
+  auto` still logs `(load_mode = mmap)` but enables Windows CUDA pinning of
+  host experts (`-lm mmap` disables it, measured −39% decode). `-cmoe` keeps
+  experts on host; `--cache-ram 0` + `cache_prompt:false` avoid prompt-prefix
+  reuse (upstream Engram prefix-cache bug class, llama.cpp #30944).
+- Do not run other memory-heavy apps alongside: thinking probes reached 0.0
+  GiB RAM available on 128 GB.
+
+## Benchmark protocol (for new measurements)
+
+1. **One server at a time**; verify idle baseline VRAM/RAM and record it;
+   stop newly started servers afterwards unless asked to leave running.
+2. **Change one variable at a time** (e.g. `--load-mode`, MoE cache size,
+   ubatch); keep prompts/sampling/flags otherwise identical; label probes as
+   single-sample when they are.
+3. **Throughput cells:** `cache_prompt:false`, put a unique random nonce in the
+   prompt for cold cells, explicit sampling (`temp 1.0, top_p 1.0, top_k 0,
+   min_p 0.0, seed 42` for throughput; six-problem uses 0.7/0.9/seed 42),
+   record prompt/completion tokens, finish reason, server `timings` and client
+   wall. On this PC full 368-token cells and 8K/32K prefills are very slow:
+   the recorded suite used 128 tokens × 3 and 419/1,488-token prefills and
+   documented the deviation; keep deviations explicit.
+4. **Readiness:** log `model loaded` + `listening on http://127.0.0.1:<port>`,
+   HTTP `/health` `status=ok`, VRAM threshold, 2 s pause. Do not use
+   `/v1/models` alone.
+5. **Cross-check engine logs** (`logs\<label>-server.err`): MoE cache size,
+   pinned host experts, direct-I/O line, KV buffer size, `prompt eval time` /
+   `eval time` (`tokens per second`), graph reservation. Remember llama.cpp
+   writes these logs to stderr; stdout can be empty.
+6. **VRAM/RAM:** sample `nvidia-smi` and process/system RAM at ~1 s during
+   each cell (bench client does this, writes `*-samples.csv`), report peaks and
+   whether figures include the desktop (~1.6–1.9 GiB). RAM used here is
+   `total − available` (Windows), not model-attributable alone.
+7. **Noise rule:** differences below 5% are noise; don't over-claim
+   single-sample probes. **Failure honesty:** record FAIL with error text and
+   last sampled VRAM/RAM; never fabricate numbers.
+
+## Benchmark/report conventions
+
+- Reports: keep `DEEPSEEK-V41-FLASH-2026-12.md` or add dated topic reports;
+  include provenance/versions, method, tables, engine-log evidence, caveats,
+  artifact paths. Keep README summary in sync with the report and raw JSON.
+- New results go to `results/deepseek-2026-12/` (or a new dated directory),
+  new timestamped filenames; raw JSON must parse as UTF-8 (use `utf-8-sig` when
+  reading older files that may have BOM).
+- Benchmark client usage: see report/README; `--tests` subsets are allowed for
+  quick probes; `--reasoning-arms off` is the default for slow hosts;
+  `--thinking-max-tokens` controls the short thinking probe. The client writes
+  JSON/CSV incrementally and terminates on unhandled errors (fix stdout
+  encoding or similar before long runs; `sys.stdout.reconfigure(utf-8,
+  errors=replace)` is already included).
+- PowerShell: `$ErrorActionPreference='Stop'`, dry run by default, `-Run` to
+  start, parse with PowerShell's parser before commits.
+- Python: `python -m py_compile` modified scripts; keep parsing deterministic.
+- Verify flags against `llama-server --help` for the exact b13400 binary.
+- Launch-server scripts from a short foreground shell; long benchmarks may run
+  in the background, but remember the harness can kill a background job's
+  child process tree when it ends.
+
+## Pre-commit checks
+
+1. Parse every `results/**/*.json` (accept UTF-8 BOM via `utf-8-sig`) and
+   validate new CSV files.
+2. Parse modified PowerShell files with the PowerShell parser.
+3. `python -m py_compile` modified Python scripts.
+4. Scan tracked `.md`, `.ps1`, `.py`, `.json`, `.csv`, `.txt` for residual
+   Indonesian words (all tracked content English).
+5. `git diff --check` (and `--cached --check`); ensure `logs/`, models, and
+   gitignored artifacts are not staged.
+6. Confirm `git status` shows only intended changes; commit on `main`, push to
+   `origin main`; verify pushed hash with `git ls-remote origin main`.
+
+## Git
+
+- Branch `main`; remote `origin`
+  (`https://github.com/adeism/deepseek-v4.1-flash-1214-rtx4090-audit.git`).
+- **Always use GitHub account `adeism` for this repo.** Repo-local credential
+  helper (`.git/gh-adeism-credential.ps1`, wired through repo-local
+  `credential.https://github.com.helper`) requests a token with
+  `gh auth token --user adeism`, so pushes authenticate as `adeism` even when
+  the globally active account differs. Do not switch/rely on the active
+  account.
+- Commit messages in English, concise and descriptive. Do not force-push or
+  rewrite published history. Do not stop/modify unrelated user processes or
+  system/BIOS/RAM/display settings.
+
+## Working efficiently in future conversations
+
+- Start by reading this file, `DEEPSEEK-V41-FLASH-2026-12.md`, and the raw JSON;
+  check `git status --short`, live endpoints (`:18097`/`:18099`), and
+  `nvidia-smi` before assuming state.
+- Do not re-run the full suite or re-download the model unless asked. Model
+  download is ~1 h at ~112 MB/s; benchmarking the 128-token decode cell takes
+  ~2 min per run, thinking requests can take minutes and hit near-OOM RAM.
+- Candidate next steps (unmeasured; only if user asks): larger
+  `--moe-cache-mib` with matching ubatch/fit (the ub 1024 probe left ~5 GiB
+  VRAM headroom), DSpark/MTP drafter (`dspark-DeepSeek-V4.1-Flash-1214-Q8_0.gguf`,
+  7.43 GB, not downloaded), longer contexts/quantised KV, or a lower-bit quant
+  after deleting IQ3_XXS (cannot fit two sets on D:). Never claim these are
+  faster without measuring.
+- Qwen4/Swift daily-driver audits and OpenCode config live in the sibling repo
+  `D:\Github\qwen4-35b-a3b-rtx4090-audit`; this repo is for DeepSeek only.
