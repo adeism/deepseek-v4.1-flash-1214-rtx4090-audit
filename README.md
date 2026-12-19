@@ -7,14 +7,20 @@ on this machine unless marked upstream.
 
 **Verdict:** `UD-IQ3_XXS` is the highest-quality DeepSeek-V4.1-Flash-1214 quant
 whose documented memory footprint fits this PC, and it **loads and answers
-correctly** on llama.cpp b13400. It is **not interactive**: decode is
-**1.32–1.44 tok/s** (mean 1.39, 3 runs) and prefill is **9.6–16.8 tok/s**,
+correctly** on llama.cpp b13400. On llama.cpp it is **not interactive**: decode
+is **1.32–1.44 tok/s** (mean 1.39, 3 runs) and prefill is **9.6–16.8 tok/s**,
 because 209 GiB of host experts must stream from RAM/NVMe while only 8.1 GiB
 of VRAM cache and 61.0 GiB of pinned RAM experts are fast. A short thinking-on
-probe pushed RAM to 127.7 GiB used (0.0 GiB available). Use this repo for
-reproducing/quality experiments, not as a daily driver.
+probe pushed RAM to 127.7 GiB used (0.0 GiB available). **Patched Strata
+0.2.13** (`strata-dsv41` 0.1.59, rebuilt locally for mixed low-bit + MXFP4
+experts) improves this to **5.3–6.5 tok/s decode** and **16.5–43.7 tok/s
+prefill** on the same model (see
+[STRATA-PATCH-2026-12.md](STRATA-PATCH-2026-12.md)) — still slow for long
+agent runs, but usable for short chats/tests.
 
-Full report: [DEEPSEEK-V41-FLASH-2026-12.md](DEEPSEEK-V41-FLASH-2026-12.md).
+Full reports: [DEEPSEEK-V41-FLASH-2026-12.md](DEEPSEEK-V41-FLASH-2026-12.md)
+(llama.cpp) and [STRATA-PATCH-2026-12.md](STRATA-PATCH-2026-12.md)
+(patched Strata).
 
 ## Machine state at measurement
 
@@ -75,6 +81,34 @@ per_layer_token_embd.weight=CPU -cmoe --moe-cache-mib 8192 --parallel 1
   0.810 tok/s decode vs `auto` 1.325 tok/s (auto pins ~61 GiB in RAM);
   `ubatch 1024 + moe cache 6144` 1.068 tok/s decode, 9.664 tok/s prefill.
 
+## Patched Strata 0.2.13 (2026-12-19)
+
+Strata 0.2.13 (the last release that runs DeepSeek) rejects
+`UD-IQ3_XXS`: its Python setup does not know the size, and the unmodified
+`strata-dsv41` engine rejects the pack because 30 of 40 layers mix low-bit
+gate/up (`IQ2_XS`, `IQ2_XXS`, `IQ2_S`, `IQ3_XXS`, `Q3_K`) with an **MXFP4
+down** matrix. A local C++/CUDA patch (`patches/strata-v0.2.13-mixed-mxfp4-down.patch`,
++102/−12 lines in `ds4_model.cu` and `ds4_gguf.cu`) adds mixed-layer support
+on GPU and CPU lane; built with VS 2022 BuildTools + CUDA 12.9 for `sm_89`
+(RTX 4090), it runs under the isolated 0.2.13 terminal in `D:\Strata0213` and
+serves OpenAI/Anthropic API on **port 18097**.
+
+| Cell | llama.cpp b13400 | Patched Strata 0.2.13 | Notes |
+|---|---:|---:|---|
+| Decode, 128 tok ×3 | 1.32–1.44 tok/s | **5.3 / 6.5 / 6.1 tok/s** (mean 5.97) | 4.3× mean |
+| Prefill + needle | 9.61 / 16.84 tok/s @419 / @1,488 | **16.5 / 43.7 tok/s** | both retrieve `48217` |
+| Six-problem, thinking off | 3/6 | 3/6 | different wrong answers |
+| Thinking probe 17×23 | `391` ✓ | `391` ✓ | effort 75 |
+| JSON / code | valid / 6/6 | valid / 6/6 | thinking off |
+| Peak VRAM / RAM | 23,167 MiB / 127.7 GiB used | 23,916 MiB / 119.3 GiB used | free VRAM 223 MiB |
+
+Details, engine log, build and limitations:
+[STRATA-PATCH-2026-12.md](STRATA-PATCH-2026-12.md). Start/stop helpers:
+`scripts\strata-patch\start_strata_patched.ps1` (dry run; `-Run` starts) and
+`scripts\strata-patch\stop_strata_patched.ps1`. Raw results:
+`results/strata-patched-2026-12/`. This is an unofficial local patch on an old
+Strata terminal; current Strata 0.2.33/0.2.34 still do not run DeepSeek.
+
 ## How to run
 
 ```powershell
@@ -116,8 +150,17 @@ readiness, `/health`, and VRAM ≥ 5,000 MiB.
 - `scripts/stop_deepseek_v41.ps1` — verified stop by PID file.
 - `scripts/bench_deepseek_v41.py` — benchmark client (SSE, server timings,
   needle, six-problem, JSON schema, code execution, 1 s GPU/RAM sampler).
-- `results/deepseek-2026-12/` — raw final-suite JSON/CSV/samples plus four
+- `STRATA-PATCH-2026-12.md` — patched Strata 0.2.13 support for the mixed
+  low-bit + MXFP4 `UD-IQ3_XXS` pack: source changes, build, API config,
+  benchmark comparison vs llama.cpp, limitations.
+- `patches/strata-v0.2.13-mixed-mxfp4-down.patch` — `git diff` of the engine
+  changes (applies to Strata tag `v0.2.13`).
+- `scripts/strata-patch/start_strata_patched.ps1`, `stop_strata_patched.ps1` —
+  isolated Strata 0.2.13 server helpers on port 18097.
+- `results/deepseek-2026-12/` — raw llama.cpp final-suite JSON/CSV/samples plus
   tuning-probe JSON/CSV sets.
+- `results/strata-patched-2026-12/` — raw patched-Strata suite
+  (`strata-suite-20261219-174931.{json,csv,samples.csv}`).
 - `logs/` (gitignored) — download log, launch JSON, server stderr logs, PID
   files from the measured runs.
 - `AGENTS.md` — workspace guide for future sessions.

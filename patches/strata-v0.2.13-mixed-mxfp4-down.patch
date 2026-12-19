@@ -1,0 +1,182 @@
+diff --git a/src/dsv41/ds4_gguf.cu b/src/dsv41/ds4_gguf.cu
+index 68aa6d4..07ef417 100644
+--- a/src/dsv41/ds4_gguf.cu
++++ b/src/dsv41/ds4_gguf.cu
+@@ -1177,8 +1177,11 @@ bool iq_args(const x3::ExpertLayout& lay, int n_embd, int n_ff, float limit, iq:
+     ia.limit = limit;
+     ia.tg = expert_type(lay, 0);
+     ia.td = expert_type(lay, 2);
+-    if (ia.tg != expert_type(lay, 1) || !iq::supported(ia.tg) || !iq::supported(ia.td) || n_embd % iq::block_values(ia.tg) != 0 ||
+-        n_ff % iq::block_values(ia.td) != 0) {
++    // (patched) low-bit gate/up with MXFP4 down: the low-bit kernels take gate/up and ds4_gguf's MX kernels take down
++    const bool td_mx = ia.td == kTypeMXFP4;
++    if (ia.tg != expert_type(lay, 1) || !iq::supported(ia.tg) || (!td_mx && !iq::supported(ia.td)) ||
++        n_embd % iq::block_values(ia.tg) != 0 || (!td_mx && n_ff % iq::block_values(ia.td) != 0) ||
++        (td_mx && n_ff % 32 != 0)) {
+         std::fprintf(stderr, "ds4 gguf %s: expert types %s / %s / %s (n_embd %d, n_ff %d) not covered\n", who,
+                      type_name(expert_type(lay, 0)), type_name(expert_type(lay, 1)), type_name(expert_type(lay, 2)),
+                      n_embd, n_ff);
+@@ -1506,8 +1509,10 @@ void moe_down(const x3::MoeArgs& a, const float* h, const float* sh_out, float*
+     m.part = sc->part;
+     m.hq = sc->hq;
+     m.hd = sc->hd;
+-    (mx_experts(a.lay) ? q8_quant : iq_act_quant)(h, (size_t) a.n_ff, a.k, a.n_ff, sc->hq, sc->hd, s);
+-    if (!mx_experts(a.lay)) {   // low-bit experts: ds4_iq's down, then the same combine
++    // (patched) a low-bit layer may have an MXFP4 down matrix (mixed pack): gate/up run on the low-bit kernels, down on the MX ones
++    const bool down_mx = mx_experts(a.lay) || expert_type(a.lay, 2) == kTypeMXFP4;
++    (down_mx ? q8_quant : iq_act_quant)(h, (size_t) a.n_ff, a.k, a.n_ff, sc->hq, sc->hd, s);
++    if (!down_mx) {   // low-bit experts: ds4_iq's down, then the same combine
+         iq::Args ia;
+         if (!iq_args(a.lay, a.n_embd, a.n_ff, a.limit, ia, "moe_down")) return;
+         ia.plan_ptr = a.plan_ptr;
+@@ -1566,6 +1571,7 @@ bool win_experts(const x3::WinArgs& a, cudaStream_t s) {
+     m.hd = sc->hd;
+     const int groups = a.T * a.k;   // at most (the blocks past the real count return at once)
+     const bool mx = mx_experts(a.lay);
++    const bool down_mx = mx || expert_type(a.lay, 2) == kTypeMXFP4;   // (patched) mixed pack down
+     iq::Args ia;
+     if (!mx) {   // low-bit experts: ds4_iq's kernels on the same groups and scratch
+         if (!iq_args(a.lay, a.n_embd, a.n_ff, a.limit, ia, "win_experts")) return false;
+@@ -1591,8 +1597,8 @@ bool win_experts(const x3::WinArgs& a, cudaStream_t s) {
+     } else {
+         iq::gate_up(ia, groups, a.T, s);
+     }
+-    (mx_experts(a.lay) ? q8_quant : iq_act_quant)(a.h, (size_t) a.n_ff, a.T * 8, a.n_ff, sc->hq, sc->hd, s);   // (rows of picks not on the device: unused)
+-    if (mx) {
++    (down_mx ? q8_quant : iq_act_quant)(a.h, (size_t) a.n_ff, a.T * 8, a.n_ff, sc->hq, sc->hd, s);   // (rows of picks not on the device: unused)
++    if (down_mx) {
+ #if defined(STRATA_METAL)
+         // mx_down_kernel on the Metal dispatch; the launch below is the fallback
+         if (!::strata::dsv41::metal_host::mx_dn(a.plan_ptr, a.grp_ptr, a.grp_start, a.grp_ent, a.n_groups,
+@@ -1716,7 +1722,8 @@ void set_gate_up(const x3::SetArgs& sa, const float* x, int ldx, const int* row_
+ void set_down(const x3::SetArgs& sa, const uint16_t* h16, int ldh, float* y, int ldy, cudaStream_t s) {
+     if (sa.n_exp <= 0 || sa.max_rows <= 0) return;
+     if (!mx_geometry("set_down", 1, sa.n_embd, sa.n_ff)) return;
+-    if (!mx_experts(sa.lay)) {   // low-bit experts: ds4_iq's sets
++    // (patched) mixed pack: low-bit gate/up with MXFP4 down -> the MX light/tile kernels handle down
++    if (!mx_experts(sa.lay) && expert_type(sa.lay, 2) != kTypeMXFP4) {   // low-bit experts: ds4_iq's sets
+         iq::Args ia;
+         if (!iq_args(sa.lay, sa.n_embd, sa.n_ff, sa.limit, ia, "set_down")) return;
+         iq::SetArgs q = iq_set(sa);
+diff --git a/src/dsv41/ds4_model.cu b/src/dsv41/ds4_model.cu
+index 91835ed..7a68bf9 100644
+--- a/src/dsv41/ds4_model.cu
++++ b/src/dsv41/ds4_model.cu
+@@ -2415,12 +2415,13 @@ struct Model::Impl {
+             off += align256(bytes) + (store_gb() > 0 ? ExpertStore::kSlack : 0);   // (the store's aligned reads spill into the gaps)
+         }
+         l.lay.fmt = gg::kFmtMXFP4;
++        // (patched) allow low-bit gate/up with an MXFP4 down matrix (Unsloth dynamic GGUFs); the MX path is used
++        // for down and the low-bit path for gate/up.  gate and up must still match and no MXFP4 gate/up is mixed.
+         if (!gg::mx_experts(l.lay) && (gg::expert_type(l.lay, 0) != gg::expert_type(l.lay, 1) ||
+-                                       gg::expert_type(l.lay, 0) == gg::kTypeMXFP4 ||
+-                                       gg::expert_type(l.lay, 2) == gg::kTypeMXFP4)) {
++                                       gg::expert_type(l.lay, 0) == gg::kTypeMXFP4)) {
+             err = P + ": gate / up / down of types " + gg::type_name(l.lay.K[0]) + " / " +
+                   gg::type_name(l.lay.K[1]) + " / " + gg::type_name(l.lay.K[2]) +
+-                  " (gate and up must match; MXFP4 does not mix with the others)";
++                  " (gate and up must match; MXFP4 gate/up must stay all MXFP4)";
+             return false;
+         }
+         l.blob = off;
+@@ -2471,7 +2472,16 @@ struct Model::Impl {
+         const int E = g.dim, FF = g.ff;
+         if (gg::mx_experts(l.lay)) return true;   // (cpu_experts_mx's own kernels)
+         gg::IqCpu fm;
+-        if (!gg::iq_cpu_fmt(gg::expert_type(l.lay, 0), gg::expert_type(l.lay, 2), E, FF, fm, why)) return false;
++        const int tg = gg::expert_type(l.lay, 0), td = gg::expert_type(l.lay, 2);
++        if (td == gg::kTypeMXFP4) {   // (patched) mixed layer: gate/up low-bit, down MXFP4
++            if (!gg::iq_cpu_fmt(tg, tg, E, FF, fm, why)) return false;
++            if (fm.act_bytes > (size_t) E * 4) {
++                why = "activation rows too large";
++                return false;
++            }
++            return true;
++        }
++        if (!gg::iq_cpu_fmt(tg, td, E, FF, fm, why)) return false;
+         const size_t row = (size_t) E * 4;
+         if (fm.act_bytes > row || fm.h_bytes > row) {
+             why = "activation rows too large";
+@@ -7994,8 +8004,81 @@ struct Model::Impl {
+     // them, exact integer sums a block; every CPU tier the same bits): each token's input quantized once, whatever
+     // number of entries take it, and each job its band of h straight into the down's int8 input.
+     // (ord: the order the entries are computed in - their slots, so the sums, stay the same; null: as they are)
++    // (patched) a mixed layer: low-bit gate/up (iq/ggml-cpu rows) with an MXFP4 down matrix (gg::mx_rows)
++    void cpu_experts_mixed(const Layer& l, const float* x, const std::vector<Ent>& ents, size_t ldx, const int* ord) {
++        constexpr int RB = 64;
++        const int E = g.dim, FF = g.ff, FFh = FF / NH, Eh = E / NH, ne = (int) ents.size();
++        const int GB = (FFh + RB - 1) / RB, DB = (Eh + RB - 1) / RB;
++        gg::IqCpu fm;
++        std::string ferr;
++        if (!gg::iq_cpu_fmt(gg::expert_type(l.lay, 0), gg::expert_type(l.lay, 0), E, FF, fm, ferr) ||
++            fm.act_bytes > (size_t) E * 4) {
++            std::fprintf(stderr, "ds4: layer %d's CPU-lane mixed experts: %s (cannot compute them; aborting)\n", l.il,
++                         ferr.empty() ? "activation rows too large" : ferr.c_str());
++            std::fflush(stderr);
++            std::abort();
++        }
++        const float lim = g.lim;
++        {
++            std::vector<std::pair<const void*, size_t>> want;
++            for (const Ent& en : ents)
++                if (!store && (l.ram.empty() || l.ram[(size_t) en.e] < 0))
++                    for (int r = 0; r < 3; ++r) want.push_back({mx_mat(l, en.e, r), mx_part_bytes(l, r)});
++            os::prefetch_cold(want);
++        }
++        uint8_t* aq = (uint8_t*) c_xh.data();
++        auto x_act = [&](const Ent& en, int i) -> uint8_t* {
++            const int t = en.tok[i];
++            return aq + (size_t) (t < kWin ? t : kWin + en.slot0 + i) * E * 4;
++        };
++        {
++            bool done[kWin] = {};
++            for (const Ent& en : ents)
++                for (int i = 0; i < en.n; ++i) {
++                    const int t = en.tok[i];
++                    if (t < kWin && done[t]) continue;
++                    if (t < kWin) done[t] = true;
++                    gg::iq_cpu_quant(fm.gu_act, x + (size_t) t * ldx, E, x_act(en, i));
++                }
++        }
++        std::function<void(int)> f[4];
++        for (int X = 0; X < NH; ++X)
++            f[X] = [&, X](int j) {
++                const Ent& en = ents[(size_t) (ord != nullptr ? ord[j / GB] : j / GB)];
++                const int r0 = X * FFh + (j % GB) * RB, r1 = std::min(X * FFh + FFh, r0 + RB);
++                const void* ap[kEntMax];
++                float* hp[kEntMax];
++                for (int i = 0; i < en.n; ++i) {
++                    ap[i] = x_act(en, i);
++                    hp[i] = c_xhd.data() + (size_t) (en.slot0 + i) * FF + (size_t) X * FFh;
++                }
++                gg::iq_cpu_gate_up(fm, mx_part_ptr(l, en.e, 0, X), mx_part_ptr(l, en.e, 1, X), ap, en.n, hp,
++                                   r0 - X * FFh, r1 - X * FFh, lim);
++            };
++        run_nodes(ne * GB, f);
++        for (const Ent& en : ents)
++            for (int i = 0; i < en.n; ++i)
++                gg::mx_quant(c_xhd.data() + (size_t) (en.slot0 + i) * FF, FF,
++                             aq + (size_t) (kWin + en.slot0 + i) * E * 4);
++        for (int X = 0; X < NH; ++X)
++            f[X] = [&, X](int j) {
++                const Ent& en = ents[(size_t) (ord != nullptr ? ord[j / DB] : j / DB)];
++                const int r0 = X * Eh + (j % DB) * RB, r1 = std::min(X * Eh + Eh, r0 + RB);
++                const void* hp[kEntMax];
++                float* yp[kEntMax];
++                for (int i = 0; i < en.n; ++i) {
++                    hp[i] = aq + (size_t) (kWin + en.slot0 + i) * E * 4;
++                    yp[i] = c_yd.data() + (size_t) (en.slot0 + i) * E + r0;
++                }
++                gg::mx_rows(mx_part_ptr(l, en.e, 2, X), mx_row_b(l, 2), FF, r0 - X * Eh, r1 - X * Eh, hp, en.n, yp);
++            };
++        run_nodes(ne * DB, f);
++    }
+     void cpu_experts_mx(const Layer& l, const float* x, const std::vector<Ent>& ents, size_t ldx, const int* ord) {
+-        if (!gg::mx_experts(l.lay)) return cpu_experts_iq(l, x, ents, ldx, ord);
++        if (!gg::mx_experts(l.lay)) {
++            if (gg::expert_type(l.lay, 2) == gg::kTypeMXFP4) return cpu_experts_mixed(l, x, ents, ldx, ord);
++            return cpu_experts_iq(l, x, ents, ldx, ord);
++        }
+         constexpr int RB = 64;   // rows a job (whole blocks of h: RB % 32 == 0)
+         const int E = g.dim, FF = g.ff, FFh = FF / NH, Eh = E / NH;
+         const int GB = (FFh + RB - 1) / RB, DB = (Eh + RB - 1) / RB, ne = (int) ents.size();

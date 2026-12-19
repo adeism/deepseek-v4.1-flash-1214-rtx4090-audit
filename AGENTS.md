@@ -54,9 +54,35 @@ benchmark artifacts here.
   Only one engine/model on the GPU at a time. Port `18097` belongs to this
   DeepSeek audit. Ports `8080`/`18080` are an unrelated WSL web app.
 - **OpenCode:** the default remote model (`opencode-go/deepseek-v4.1-flash`)
-  stays; no local DeepSeek option is configured because 1.4 tok/s is not
-  interactive. Do not edit `C:\Users\MSI\.config\opencode\opencode.jsonc`
-  unless the user asks. The Qwen4/Swift local options use Strata on `:18099`.
+  stays; no local DeepSeek option is configured (the local server is an old
+  patched Strata 0.2.13 on `:18097`, not the `:18099` Strata provider). Do
+  not edit `C:\Users\MSI\.config\opencode\opencode.jsonc` unless the user
+  asks. The Qwen4/Swift local options use Strata on `:18099`.
+- **Strata (patched, unofficial — tested 2026-12-19):** current Strata
+  0.2.33/0.2.34 no longer runs DeepSeek. An isolated **Strata 0.2.13** terminal
+  lives in `D:\Strata0213` (via `STRATA_DATA_DIR`, `LOCALAPPDATA`, `APPDATA`
+  overrides; global `%LOCALAPPDATA%\Strata` 0.2.33 untouched). The official
+  `strata-dsv41` 0.1.59 rejected `UD-IQ3_XXS` because 30/40 layers mix low-bit
+  gate/up with MXFP4 down. Source clone `D:\Strata0213\src\strata` is patched
+  (`patches/strata-v0.2.13-mixed-mxfp4-down.patch`, 2 files, +102/−12) and
+  rebuilt with VS 2022 BuildTools + CUDA 12.9 (`sm_89` only) to
+  `D:\Strata0213\build-dsv41\strata-dsv41.exe` (30.4 MiB, sha256
+  `b03bab8c…0c4439`, `strata-dsv41 0.1.59 build d2f096475`). Pack metadata
+  `D:\Strata0213\packs\ud-iq3xxs` (4 MB, references the GGUF in place); config
+  `D:\Strata0213\strata-deepseek-v41-iq3xxs.json`; OpenAI/Anthropic API on
+  **`http://127.0.0.1:18097/v1`** (`deepseek-v4.1-flash`, `--vision off
+  --dspark none --max-context 32768`). Measured: decode **5.3–6.5 tok/s**
+  (mean 5.97, 3×128), prefill **16.5 tok/s @419 / 43.7 tok/s @1,488**, JSON
+  valid, code 6/6, six-problem thinking-off 3/6, thinking probe 391; peak VRAM
+  23,916 MiB, RAM peak 119.3 GiB used / 8.4 GiB avail. Engine log: CUDA0
+  weights 8.44 GB, experts 12.67 GB (829/15,360), RAM store 89.8 GB (5,459
+  slots; 71.6 GB preloaded in 35.1 s), CPU lane 14,531 experts. Start/stop:
+  `scripts\strata-patch\start_strata_patched.ps1 -Run` /
+  `stop_strata_patched.ps1`; report `STRATA-PATCH-2026-12.md`; raw
+  `results/strata-patched-2026-12/`. Caveats: unofficial patch, `sm_89` only,
+  CUDA 12.9 DLL dir in `lib_dirs`, vision off, no DSpark, single slot, 32K;
+  Strata's Python `strata launch` still rejects the model by name (start the
+  old server directly from the config/helper).
 
 ## Measured results summary (2026-12-19, final config)
 
@@ -109,6 +135,15 @@ Config: `--load-mode auto --lazy-mode on -ot per_layer_token_embd.weight=CPU
   `deepseek-v41-iq3xxs-b13400-20261219-162917.{json,csv}` (+ `-samples.csv`)
   and probe files `deepseek-v41-probe-{20261219-161652,auto-20261219-162148,pre512-20261219-162421,ub1024-20261219-162551}.*`.
   Never overwrite/delete old results; add timestamped descriptive files.
+- `STRATA-PATCH-2026-12.md` — patched Strata 0.2.13 + `strata-dsv41` support
+  for `UD-IQ3_XXS` (mixed low-bit/MXFP4 patch, build, benchmark vs llama.cpp,
+  limits).
+- `patches/strata-v0.2.13-mixed-mxfp4-down.patch` — engine source patch
+  (`src/dsv41/ds4_model.cu`, `ds4_gguf.cu`) against Strata tag `v0.2.13`.
+- `scripts/strata-patch/` — `start_strata_patched.ps1` (dry run; `-Run` starts
+  the isolated 0.2.13 server on :18097) and `stop_strata_patched.ps1`.
+- `results/strata-patched-2026-12/` — raw patched-Strata suite
+  (`strata-suite-20261219-174931.{json,csv}` + `-samples.csv`).
 - `logs/` (gitignored) — `download-iq3_xxs.log`, launch JSONs, server
   `-server.err` logs (stdout `.log` is normally empty; llama.cpp logs to
   stderr), PID files. Log paths in old raw JSONs still say
@@ -238,7 +273,17 @@ Config: `--load-mode auto --lazy-mode on -ot per_layer_token_embd.weight=CPU
   `nvidia-smi` before assuming state.
 - Do not re-run the full suite or re-download the model unless asked. Model
   download is ~1 h at ~112 MB/s; benchmarking the 128-token decode cell takes
-  ~2 min per run, thinking requests can take minutes and hit near-OOM RAM.
+  ~2 min per run on llama.cpp and ~30 s on the patched Strata server.
+- Patched Strata server (`:18097`) may be left running for the user; it holds
+  ~23.9 GiB VRAM, so the Swift/Qwen server on `:18099` must stay stopped while
+  it runs. Check `/v1/models` on :18097 and `nvidia-smi` first; stop with
+  `scripts\strata-patch\stop_strata_patched.ps1` before starting any other GPU
+  server. D:\Strata0213 holds terminal 0.2.13, engine package, patched build,
+  source clone, pack; global Strata 0.2.33 stays untouched. If a change to the
+  patch is needed: edit `D:\Strata0213\src\strata\src\dsv41\*.cu`, run
+  `D:\Strata0213\build_dsv41.bat` (CUDA 12.9, ~1 min incremental), then
+  regenerate the patch with `git -C D:\Strata0213\src\strata diff`; verify
+  with `tools/dsv41/smoke.py` before restarting the server (stop Swift first).
 - Candidate next steps (unmeasured; only if user asks): larger
   `--moe-cache-mib` with matching ubatch/fit (the ub 1024 probe left ~5 GiB
   VRAM headroom), DSpark/MTP drafter (`dspark-DeepSeek-V4.1-Flash-1214-Q8_0.gguf`,
