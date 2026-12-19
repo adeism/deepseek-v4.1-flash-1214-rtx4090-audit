@@ -351,7 +351,18 @@ at `<STRATA_DIR>\data\models\deepseek-v4.1-flash-ISTA-DAS-Coder\` plus
 - No concurrency, quantised KV, or contexts above the 22,541-token prompt
   (Coder config is 131,072) were tested; IQ3_XXS was only tested at 32K.
 
-## Related repositories
+## Related audit repositories
 
-- Qwen4-35B-A3B audit (daily driver, Swift + MTP on Strata):
-  <https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit>
+All three audits run on the same RTX 4090 24 GB + 128 GB machine and share the
+context standard:
+
+| Repository | Focus / when to use |
+|---|---|
+| [`qwen4-35b-a3b-rtx4090-audit`](https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit) | Daily 262K-context coding/agent driver: Swift `UkisAI-GSQ-RCO-IQ3_S` + MTP on Strata 0.1.83 (262,144 default context; 242.9 tok/s at 128K in that audit, ~19.1-19.7 GiB VRAM). Pick it for daily long-context speed and tool-agent work. |
+| [`muse-glimmer-1.5-30b-rtx4090-audit`](https://github.com/adeism/muse-glimmer-1.5-30b-rtx4090-audit) | Muse Glimmer 1.5 30B multimodal image/video audit: Q4/Q5 llama.cpp baseline (53.40 / 41.02 tok/s), Q4-DFlash (103.14 / 97.42 tok/s), Basalt-RTX40 NVFP4 (143.80-152.23 tok/s short-prompt decode, 546.66-547.09 tok/s structured fixture); 32K Q4 daily / 262K Q4 long context. Pick Muse for image/video input or NVFP4/structured speed. |
+
+This DeepSeek-V4.1-Flash-1214 audit is the memory-bound large-model
+feasibility/quality reference on the same machine (Strata-only context <=32K;
+patched Strata 5.97 tok/s mean for higher-quality UD-IQ3_XXS, official
+ISTA-DAS-Coder 20.93 tok/s mean for speed). Only one of these servers can own
+the GPU at a time.
