@@ -11,7 +11,8 @@ as upstream; conclusions must stay tied to logs and raw JSON.
 
 This repo was split out of `D:\Github\qwen4-35b-a3b-rtx4090-audit` (Qwen4 /
 Swift audits) so each model has its own repository. Sibling audits: Qwen4-35B-A3B/Swift
-(<https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit>) and Muse Glimmer 1.5 30B (<https://github.com/adeism/muse-glimmer-1.5-30b-rtx4090-audit>). Do not commit Qwen4/Swift
+(<https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit>), Muse Glimmer 1.5 30B (<https://github.com/adeism/muse-glimmer-1.5-30b-rtx4090-audit>) and Mistral 5 Nano /
+NemoChonk Nano 95B-A7B (<https://github.com/adeism/mistral-5-nano-nemochonk-95b-rtx4090-audit>). Do not commit Qwen4/Swift
 benchmark artifacts here.
 
 ## Language and style

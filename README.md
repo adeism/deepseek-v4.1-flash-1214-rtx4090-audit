@@ -353,16 +353,18 @@ at `<STRATA_DIR>\data\models\deepseek-v4.1-flash-ISTA-DAS-Coder\` plus
 
 ## Related audit repositories
 
-All three audits run on the same RTX 4090 24 GB + 128 GB machine and share the
+All four audits run on the same RTX 4090 24 GB + 128 GB machine and share the
 context standard:
 
 | Repository | Focus / when to use |
 |---|---|
 | [`qwen4-35b-a3b-rtx4090-audit`](https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit) | Daily 262K-context coding/agent driver: Swift `UkisAI-GSQ-RCO-IQ3_S` + MTP on Strata 0.1.83 (262,144 default context; 242.9 tok/s at 128K in that audit, ~19.1-19.7 GiB VRAM). Pick it for daily long-context speed and tool-agent work. |
 | [`muse-glimmer-1.5-30b-rtx4090-audit`](https://github.com/adeism/muse-glimmer-1.5-30b-rtx4090-audit) | Muse Glimmer 1.5 30B multimodal image/video audit: Q4/Q5 llama.cpp baseline (53.40 / 41.02 tok/s), Q4-DFlash (103.14 / 97.42 tok/s), Basalt-RTX40 NVFP4 (143.80-152.23 tok/s short-prompt decode, 546.66-547.09 tok/s structured fixture); 32K Q4 daily / 262K Q4 long context. Pick Muse for image/video input or NVFP4/structured speed. |
+| [`mistral-5-nano-nemochonk-95b-rtx4090-audit`](https://github.com/adeism/mistral-5-nano-nemochonk-95b-rtx4090-audit) | Mistral 5 Nano / NemoChonk Nano 95B-A7B Preview 8-bit `UD-Q8_K_XL` (MXFP4 experts + BF16 rest) on llama.cpp b13559: 25.43 tok/s warm short-prompt decode, 6/6 six-problem at low/high/max, 4/4 synthetic vision, 2/2 tool calling; 4K/32K calibrated sweep, long tiers TBD. Pick it for 95B-A7B multimodal MoE evaluation on 24 GB VRAM, not as a daily 262K long-context speed driver. |
 
 This DeepSeek-V4.1-Flash-1214 audit is the memory-bound large-model
 feasibility/quality reference on the same machine (Strata-only context <=32K;
 patched Strata 5.97 tok/s mean for higher-quality UD-IQ3_XXS, official
 ISTA-DAS-Coder 20.93 tok/s mean for speed). Only one of these servers can own
-the GPU at a time.
+the GPU at a time (this audit `:18097`, Mistral 5 Nano `:18096`, Muse
+`:18097`, Qwen4/Strata `:18099`, Basalt `:18098`).

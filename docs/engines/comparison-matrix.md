@@ -16,7 +16,7 @@ Sources:
 - [README](../../README.md), [AGENTS](../../AGENTS.md)
 - Raw results: `results/deepseek-2026-12/`, `results/strata-patched-2026-12/`,
   `results/strata-coder-2026-12/`
-- Sibling audits on the same RTX 4090: [Qwen4-35B-A3B](https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit), [Muse Glimmer 1.5 30B](https://github.com/adeism/muse-glimmer-1.5-30b-rtx4090-audit)
+- Sibling audits on the same RTX 4090: [Qwen4-35B-A3B](https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit), [Muse Glimmer 1.5 30B](https://github.com/adeism/muse-glimmer-1.5-30b-rtx4090-audit), [Mistral 5 Nano / NemoChonk 95B-A7B](https://github.com/adeism/mistral-5-nano-nemochonk-95b-rtx4090-audit)
 
 **Recommended scope (2026-12-20):** DeepSeek-V4.1-Flash-1214 is memory-bound on this machine; **use Strata only and target context up to 32,768 tokens** (official ISTA-DAS-Coder on stock Strata 0.2.13 for speed; patched Strata 0.2.13 for the higher-quality `UD-IQ3_XXS`; llama.cpp is kept as historical reference).
 
