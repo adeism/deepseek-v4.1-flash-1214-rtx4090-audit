@@ -1,8 +1,8 @@
 # ISTA-DASLab GSQ-RCO DeepSeek-V4.1-Flash-1214 — IQ1_M preparation (RTX 4090 24 GB + 128 GB RAM)
 
 **Status as of 2026-12-28: DOWNLOADED, SIZE-VERIFIED AND MEASURED — llama.cpp
-quick suite complete; cross-engine correctness gate was running the same day
-(see section 8/9) and the calibrated context sweep is still pending.**
+quick suite complete and cross-engine correctness gate passed; the calibrated
+context sweep was started the same day (see section 8/9).**
 
 Local numbers in this file were measured on this PC on 2026-12-28 and are tied
 to the raw files under `results/deepseek-2026-12/gsq-rco/`. Everything in the
@@ -253,9 +253,21 @@ temperature 0.7 / top-p 0.9).
   gsq-rco-llamacpp --base-url http://127.0.0.1:18097 --model
   deepseek-v4.1-flash-1214-gsq-rco --reasoning-effort off --effort-style
   deepseek --temperature 0.7 --top-p 0.9 --top-k 0 --out-dir
-  results\deepseek-2026-12\gsq-rco`) was started on 2026-12-28 after the quick
-  suite; its raw JSON is saved under `results/deepseek-2026-12/gsq-rco/` and
-  its result is recorded in README/AGENTS once complete.
+  results\deepseek-2026-12\gsq-rco`), raw
+  `results/deepseek-2026-12/gsq-rco/cross-engine-eval-gsq-rco-llamacpp-20261228-065250.json`:
+  **all checks passed** — `identity` passed, no special-token leak, observed
+  "I'm Claude, developed by Anthropic." (7.09 s); `reasoning_17x23` = `391`
+  (4.55 s); `strict_json` passed (37.34 s); `is_prime` 6/6 (24.16 s);
+  `decode_baseline` passed with 3 × max 1024-token runs finishing `stop` at
+  **408 / 449 / 549 completion tokens**: **5.23 / 5.63 / 6.07 tok/s** (mean
+  **5.65**), wall 88.59 / 89.59 / 99.92 s, TTFT 10.83 / 10.08 / 9.70 s.
+- Calibrated context sweep (`scripts/run_context_sweep.py --engine
+  gsq-rco-llamacpp --tiers 4096 32768 --reasoning-effort off --effort-style
+  deepseek --temperature 0.7 --top-p 0.9 --top-k 0 --out-dir
+  results\deepseek-2026-12\gsq-rco\context-sweep --timeout 3600`) was started
+  at 06:58 local on 2026-12-28 and is **pending**; dry run planned a 4K target
+  of 2,048 tokens (capped by the 2,048 reserve) and a 32K target of 30,146
+  tokens (92.0% fill).
 
 ## 9. Remaining measurement plan (2026-12-28: steps 1–4a done)
 
@@ -266,12 +278,12 @@ temperature 0.7 / top-p 0.9).
 3. ~~Start with `start_gsq_rco.ps1 ... -Run`; record startup time, VRAM/RAM,
    `/props` and the `model loaded` / `listening on` log lines~~ — done.
 4. a. ~~Quick suite with `scripts/bench_deepseek_v41.py`~~ — done (section 8).
-   b. Cross-engine correctness gate `scripts/run_cross_engine_eval.py` —
-   started 2026-12-28, pending completion.
-   c. Calibrated context sweep `scripts/run_context_sweep.py` with the
-   canonical tiers that fit (repo target <=32,768 unless the fit check says
-   otherwise) — **pending**; at 54 tok/s prefill a 30K-token prompt alone is
-   about 9 minutes, so budget the run accordingly.
+   b. ~~Cross-engine correctness gate `scripts/run_cross_engine_eval.py`~~ —
+   done 2026-12-28, all checks passed (section 8).
+   c. Calibrated context sweep `scripts/run_context_sweep.py` with tiers
+   4,096 and 32,768 — **started 2026-12-28 06:58 local** into
+   `results\deepseek-2026-12\gsq-rco\context-sweep\`; result pending. At
+   54 tok/s prefill the 30K prompt alone is about 9 minutes per pass.
 5. Tuning probes (unmeasured; only if asked): `--moe-cache-mib`,
    `--load-mode none` vs `auto` (the loader itself suggests `--load-mode none`
    when tensor overrides to CPU are active), `--ubatch-size`. Save new
@@ -286,7 +298,8 @@ temperature 0.7 / top-p 0.9).
   this quant; `--moe-cache-mib auto` was rejected by b13400 for `UD-IQ3_XXS`
   and is not used here.
 - Calibrated 4K/32K context sweep with the 3-depth multi-needle gate, filled
-  context decode and warm prefix append (pending).
+  context decode and warm prefix append (started 2026-12-28 06:58; result
+  pending).
 - Thinking-on six-problem arm, vision input (`-Vision` is loaded but not yet
   exercised) and DSpark (`-Draft` not downloaded).
 - Whether the isolated Strata 0.2.13 `strata-dsv41` engine (which listed a
@@ -294,5 +307,5 @@ temperature 0.7 / top-p 0.9).
   terminal's model list) can serve any GSQ-RCO build; untested, and the
   current Strata releases no longer run DeepSeek at all.
 - The server from this quick suite was left running on `http://127.0.0.1:18097`
-  (PID 64404) as of 2026-12-28; the NemoChonk server on 18096 was stopped and
-  not restarted.
+  (PID 64404) as of 2026-12-28 and is used by the context sweep; the NemoChonk
+  server on 18096 was stopped and not restarted.

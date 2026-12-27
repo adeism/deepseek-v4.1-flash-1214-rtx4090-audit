@@ -19,7 +19,11 @@ on this machine unless marked upstream.
 > JSON valid, `is_prime` 6/6, identity "I'm Claude, developed by Anthropic.";
 > peak VRAM 19,020 MiB, peak RAM 112.27 GiB used / 15.42 GiB available. This is
 > ~3.8× the `UD-IQ3_XXS` llama.cpp decode (1.39 tok/s mean) and below the
-> official ISTA-DAS-Coder on Strata 0.2.13 (20.93 tok/s mean). The `UD-IQ3_XXS`
+> official ISTA-DAS-Coder on Strata 0.2.13 (20.93 tok/s mean). Cross-engine
+> correctness gate: **all checks passed** (identity, `391`, strict JSON,
+> `is_prime` 6/6; 3 × max 1024-token decode **5.23 / 5.63 / 6.07 tok/s**, mean
+> 5.65, 408/449/549 completion tokens, finish `stop`). The calibrated 4K/32K
+> context sweep was started the same day (result pending). The `UD-IQ3_XXS`
 > and Coder numbers below were measured before the deletion and remain the
 > historical record. Details: [docs/engines/gsq-rco-iq1_m.md](docs/engines/gsq-rco-iq1_m.md).
 
@@ -235,11 +239,23 @@ used / 5,213 MiB free; peak RAM **112.27 GiB** used / **15.42 GiB** available
 (idle loaded 108.94 / 18.76); llama-server working set peak 74,006.8 MiB; GPU
 power peak 136.79 W, 49 °C. Engine log: `pinned 61256.25 of 109552.50 MiB of
 mmap'd weights` and a loader hint that `--load-mode none` may be faster with
-the CPU tensor overrides. `scripts/run_cross_engine_eval.py` was started the
-same day (output under `results/deepseek-2026-12/gsq-rco/`); the calibrated
-context sweep and tuning probes are still pending. The launcher flags are the
-`UD-IQ3_XXS` starting profile, not tuned for this quant. Full report, file
-hashes and remaining plan: [docs/engines/gsq-rco-iq1_m.md](docs/engines/gsq-rco-iq1_m.md).
+the CPU tensor overrides.
+
+Cross-engine correctness gate (`scripts/run_cross_engine_eval.py --engine
+gsq-rco-llamacpp`, raw
+`results/deepseek-2026-12/gsq-rco/cross-engine-eval-gsq-rco-llamacpp-20261228-065250.json`):
+**all checks passed** — identity "I'm Claude, developed by Anthropic." (no
+special-token leak, 7.09 s), `17×23 = 391` (4.55 s), strict JSON valid
+(37.34 s), `is_prime` 6/6 (24.16 s), baseline decode 3 × max 1024 tokens
+finishing `stop` at **408 / 449 / 549 completion tokens: 5.23 / 5.63 / 6.07
+tok/s (mean 5.65)**, wall 88.59 / 89.59 / 99.92 s, TTFT 10.83 / 10.08 /
+9.70 s. The calibrated context sweep (`run_context_sweep.py --tiers 4096
+32768`) was started at 06:58 local into
+`results/deepseek-2026-12/gsq-rco/context-sweep/` (result pending);
+thinking-on six-problem, vision input, DSpark and tuning probes are still
+untested. The launcher flags are the `UD-IQ3_XXS` starting profile, not tuned
+for this quant. Full report, file hashes and remaining plan:
+[docs/engines/gsq-rco-iq1_m.md](docs/engines/gsq-rco-iq1_m.md).
 
 ## How to run
 
@@ -355,7 +371,8 @@ readiness, `/health`, and VRAM ≥ 5,000 MiB.
   sizes/hashes, quant selection, dependency audit, launch profile, measured
   quick-suite results and remaining measurement plan.
 - `results/deepseek-2026-12/gsq-rco/` - raw GSQ-RCO IQ1_M results (smoke and
-  quick-suite JSON/CSV/samples; cross-engine eval output as it completes).
+  quick-suite JSON/CSV/samples, cross-engine eval JSON, and `context-sweep/`
+  when the calibrated sweep finishes).
 - `results/deepseek-2026-12/` - raw llama.cpp final-suite JSON/CSV/samples plus
   tuning-probe JSON/CSV sets; new live harness outputs under
   `results/deepseek-2026-12/strata-coder/`.
@@ -430,9 +447,12 @@ plus `deepseek-v4.1-flash-shared\`.
   `391`, JSON valid, `is_prime` 6/6; one 32K session, one server start, the
   launcher flags are a carry-over from the `UD-IQ3_XXS` profile and untuned.
   The `IQ1_M` upstream quality row (94.00 task avg, 100.2% recovery) is the
-  model card's number, not a local benchmark. Calibrated context sweep,
-  thinking-on six-problem, vision input and DSpark are not tested; other
-  1-bit/2-bit DeepSeek sets beyond `IQ1_M` are untested here.
+  model card's number, not a local benchmark. The cross-engine correctness
+  gate passed 2026-12-28 (all checks; 3 × 1024-token decode 5.23 / 5.63 / 6.07
+  tok/s, mean 5.65); the calibrated 4K/32K context sweep was started the same
+  day (result pending). Thinking-on six-problem, vision input, DSpark and
+  tuning probes are not tested; other 1-bit/2-bit DeepSeek sets beyond `IQ1_M`
+  are untested here.
 - **Coder is fast but weaker on general reasoning in this quick suite:**
   six-problem thinking-off 1/6 vs 3/6 for `UD-IQ3_XXS`; thinking-on 6/6 but
   69.62 s. Identity answered "I am Claude, developed by Anthropic." The code

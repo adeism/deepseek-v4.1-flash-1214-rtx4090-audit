@@ -99,8 +99,21 @@ benchmark artifacts here.
   `results/deepseek-2026-12/gsq-rco/gsq-rco-iq1_m-b13400-20261228-064802.{json,csv}`
   + `-samples.csv`; smoke `gsq-rco-iq1_m-smoke-20261228-064729.*`.
   Cross-engine correctness gate (`run_cross_engine_eval.py --engine
-  gsq-rco-llamacpp ...`) was started 2026-12-28 after the quick suite;
-  calibrated context sweep, thinking-on six-problem, vision input and DSpark
+  gsq-rco-llamacpp --reasoning-effort off --effort-style deepseek
+  --temperature 0.7 --top-p 0.9 --top-k 0`, raw
+  `results/deepseek-2026-12/gsq-rco/cross-engine-eval-gsq-rco-llamacpp-20261228-065250.json`)
+  **passed all checks** on 2026-12-28: identity passed (no special-token
+  leak, "I'm Claude, developed by Anthropic.", 7.09 s), `reasoning_17x23` =
+  `391` (4.55 s), `strict_json` passed (37.34 s), `is_prime` 6/6 (24.16 s),
+  `decode_baseline` passed with 3 x max 1024-token runs finishing `stop` at
+  408 / 449 / 549 completion tokens: **5.23 / 5.63 / 6.07 tok/s (mean
+  5.65)**, wall 88.59 / 89.59 / 99.92 s, TTFT 10.83 / 10.08 / 9.70 s. The
+  calibrated context sweep (`run_context_sweep.py --engine gsq-rco-llamacpp
+  --tiers 4096 32768 --reasoning-effort off --effort-style deepseek
+  --temperature 0.7 --top-p 0.9 --top-k 0 --out-dir
+  results\deepseek-2026-12\gsq-rco\context-sweep --timeout 3600`, dry run
+  targets 2,048 / 30,146 tokens) was started 2026-12-28 06:58 local and is
+  pending; thinking-on six-problem, vision input, DSpark and tuning probes
   are still pending. Launcher flags are the untuned UD-IQ3_XXS profile
   carried over.
 - **GSQ-RCO upstream model-card numbers (upstream, not local):** task avg /
@@ -542,8 +555,9 @@ reporting rule:
   regenerate the patch with `git -C D:\Strata0213\src\strata diff`; verify
   with `tools/dsv41/smoke.py` before restarting the server (stop Swift first).
 - Candidate next steps (unmeasured; only if user asks): collect/record the
-  cross-engine correctness gate output started on 2026-12-28, run the
-  calibrated context sweep (`run_context_sweep.py`; 30K-token prefill is about
+  calibrated context sweep started on 2026-12-28 06:58 (`run_context_sweep.py
+  --tiers 4096 32768`, out-dir
+  `results\deepseek-2026-12\gsq-rco\context-sweep\`; 30K-token prefill is about
   9 minutes at 54 tok/s), tune `--moe-cache-mib` / `--load-mode none` (loader
   hint) / ubatch for `IQ1_M`, test thinking-on six-problem and vision input;
   optional DSpark draft for 1214 (`download_gsq_rco.ps1 -Draft`, 8.51 GB, not
