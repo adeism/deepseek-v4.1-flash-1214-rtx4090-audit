@@ -179,18 +179,20 @@ The 128K tier was started separately and intentionally stopped once the scope de
 
 ---
 
-## 6. Pending Arm — ISTA-DASLab GSQ-RCO IQ1_M (prepared 2026-12-28, NOT measured)
+## 6. New Arm — ISTA-DASLab GSQ-RCO IQ1_M on llama.cpp (measured 2026-12-28, quick suite)
 
-**Status: download in progress; zero local measurements.** This arm is listed
-only so future sessions know it exists and where its provenance lives; do not
-merge it into the measured tables above until raw JSON/CSV/logs are saved under
-`results/`.
+**Status: measured with the llama.cpp quick suite only.** Kept separate from
+the tables above: different quant and memory layout, not a controlled A/B.
+Cross-engine correctness gate was started 2026-12-28; calibrated context sweep
+is pending. Raw: `results/deepseek-2026-12/gsq-rco/`.
 
-| Dimension | `llama.cpp` b13400 + ISTA-DASLab GSQ-RCO `IQ1_M` (pending) |
+| Dimension | `llama.cpp` b13400 + ISTA-DASLab GSQ-RCO `IQ1_M` |
 |---|---|
-| **Model** | `ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF`, revision `02631ea947c2548e52b520d72a8fe63d43804bf5`. `IQ1_M` 1.75 bpw: 5 backbone shards 121.04 GB (112.72 GiB) + shared `Engram-IQ4_NL` 110.60 GB (103.00 GiB, `--ple`) + optional mmproj Q8_0 0.52 GB = 232.15 GB / 216.21 GiB to download. Destination `D:\llm-models\DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF\`. |
+| **Model** | `ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF`, revision `02631ea947c2548e52b520d72a8fe63d43804bf5`. `IQ1_M` 1.75 bpw: 5 backbone shards 121.04 GB (112.72 GiB) + shared `Engram-IQ4_NL` 110.60 GB (103.00 GiB, `--ple`) + mmproj Q8_0 0.52 GB = 232.15 GB / 216.21 GiB. Downloaded and size-verified 2026-12-28; `D:\llm-models\DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF\`. |
 | **Upstream quality (model card, not local)** | Task avg 94.00 / recovery 100.2% of base (AIME25 99.17, GPQA-D 91.58, LCB v6 91.24). `IQ1_S` 92.81 / 98.9%; `IQ2_XXS` 93.52 / 99.7%. Upstream ran with BF16 Engram; not re-verified here. |
-| **Why this quant** | Backbone 121.04 GB leaves about 100 GB for RAM after GPU offload on 24 GB VRAM + 128 GB RAM; Engram stays mmap'd on NVMe. `IQ2_XXS` (138.81 GB backbone) would need about 115+ GB in RAM; `IQ1_S` (103.84 GB) is the RAM-safer fallback. Estimates only. |
-| **Engine / helpers** | llama.cpp b13400 (`C:\Users\MSI\qwen4-a3b-bench\llama-b13400\llama-server.exe`; `--help` lists `--ple`/`--shard`) driven by `scripts/gsq-rco/start_gsq_rco.ps1`; flags carried over from the `UD-IQ3_XXS` profile and untested for this quant. |
-| **Historical note** | `UD-IQ3_XXS` was deleted 2026-12-28 to free disk space (D: 39.22 -> 406.84 GiB free); its measured rows above remain the historical record. ISTA-DAS-Coder (1017 set) is untouched; its 1017 Engram is not used for 1214. |
-| **All performance / memory / correctness cells** | `Pending (download in progress; see docs/engines/gsq-rco-iq1_m.md)` |
+| **Measured speed (2026-12-28, 32K, vision on, b13400)** | Decode 128 tok ×3: **5.155 / 5.029 / 5.655 tok/s** (mean **5.28**); prefill **26.70 tok/s @419** (15.70 s TTFT) and **54.35 tok/s @1,488** (27.38 s TTFT), both needle `48217` ✓; startup 92.2 s. |
+| **Measured quality (quick suite)** | Smoke `DEEPSEEK_V41_OK`; identity "I'm Claude, developed by Anthropic."; six-problem thinking-off **2/6** (`{A:466,B:6,C:223,D:100,E:115,F:89}`); thinking probe 17×23 effort 75 `391` ✓ (89 reasoning chars, 16.31 s); strict JSON valid; `is_prime` 6/6. |
+| **Measured memory** | Peak VRAM **19,020 MiB** / min free 5,119 MiB; idle loaded 18,926 / 5,213. Peak RAM **112.27 GiB** used / min **15.42 GiB** available; idle loaded 108.94 / 18.76; llama WS peak 74,006.8 MiB. GPU power peak 136.79 W, 49 °C. Log: `pinned 61256.25 of 109552.50 MiB of mmap'd weights`; loader hints `--load-mode none`. |
+| **Engine / helpers** | llama.cpp b13400 (`C:\Users\MSI\qwen4-a3b-bench\llama-b13400\llama-server.exe`, `--ple`/`--shard`) via `scripts/gsq-rco/start_gsq_rco.ps1`; flags carried over from the `UD-IQ3_XXS` profile (untuned). Port 18097, PID 64404 left running 2026-12-28. |
+| **Historical note** | `UD-IQ3_XXS` deleted 2026-12-28 to free disk space (D: 39.22 → 406.84 GiB free; 190.63 GiB after the GSQ-RCO download); its measured rows above remain the historical record. ISTA-DAS-Coder (1017 set) untouched; 1017 Engram not used for 1214. |
+| **Pending** | Cross-engine gate (`run_cross_engine_eval.py`, started 2026-12-28), calibrated context sweep, thinking-on six-problem, vision input, DSpark, tuning probes (`--load-mode none`, MoE cache, ubatch). |

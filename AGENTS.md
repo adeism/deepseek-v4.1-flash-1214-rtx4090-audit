@@ -77,10 +77,32 @@ benchmark artifacts here.
   `D:\llm-models\DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF\`. DSpark
   (`dspark-DeepSeek-V4.1-Flash-1214-MXFP4.gguf`, 8.51 GB) is NOT downloaded.
   Download started 2026-12-28 ~05:37 local (UTC+7) via `hf download`
-  (huggingface_hub 0.35.3); at update time shard 1, shard 5 and the mmproj
-  were complete and shards 2-4 + Engram were still downloading. **No GSQ-RCO
-  measurements exist yet; do not cite local numbers until raw JSON/CSV/logs
-  are saved under `results/`.**
+  (huggingface_hub 0.35.3) and completed ~06:11 (33 min 30 s); all seven
+  files exist with the exact expected byte sizes and D: free is 190.63 GiB.
+  **Measured 2026-12-28 (llama.cpp b13400 quick suite; server PID 64404 on
+  port 18097, 32K, vision on, started 06:45:40, READY in 92.2 s; the
+  NemoChonk server on port 18096 was stopped with user approval first):**
+  decode 128 tok x3 = **5.155 / 5.029 / 5.655 tok/s (mean 5.28)**; prefill
+  **26.70 tok/s @419** (15.70 s TTFT) and **54.35 tok/s @1,488** (27.38 s
+  TTFT), both needle `48217` OK; smoke OK `DEEPSEEK_V41_OK`; identity
+  "I'm Claude, developed by Anthropic."; strict JSON valid; code `is_prime`
+  6/6; six-problem thinking-off **2/6** (`{A:466,B:6,C:223,D:100,E:115,F:89}`;
+  E, F correct); thinking probe 17x23 effort 75 = `391` (89 reasoning chars,
+  16.31 s). Peaks: VRAM 19,020 MiB used / 5,119 MiB free (idle loaded 18,926
+  / 5,213); RAM 112.27 GiB used / 15.42 GiB available (idle loaded 108.94 /
+  18.76); llama WS peak 74,006.8 MiB; GPU power peak 136.79 W, 49 C. Engine
+  log: `pinned 61256.25 of 109552.50 MiB of mmap'd weights` (59.82 of 106.98
+  GiB pinned), warning `tensor overrides to CPU are used with mmap enabled -
+  consider using --load-mode none for better performance`,
+  `--cache-idle-slots requires --cache-ram, disabling`, reasoning preserve on
+  by default, image max tokens capped to 940. Raw:
+  `results/deepseek-2026-12/gsq-rco/gsq-rco-iq1_m-b13400-20261228-064802.{json,csv}`
+  + `-samples.csv`; smoke `gsq-rco-iq1_m-smoke-20261228-064729.*`.
+  Cross-engine correctness gate (`run_cross_engine_eval.py --engine
+  gsq-rco-llamacpp ...`) was started 2026-12-28 after the quick suite;
+  calibrated context sweep, thinking-on six-problem, vision input and DSpark
+  are still pending. Launcher flags are the untuned UD-IQ3_XXS profile
+  carried over.
 - **GSQ-RCO upstream model-card numbers (upstream, not local):** task avg /
   recovery of base: `IQ1_S` 1.50 bpw, 103.84 GB backbone, 214.44 GB total,
   92.81 / 98.9%; `IQ1_M` 1.75 bpw, 121.04 GB backbone, 231.64 GB total,
@@ -107,11 +129,16 @@ benchmark artifacts here.
   `scripts/gsq-rco/download_gsq_rco.ps1`, `start_gsq_rco.ps1`,
   `stop_gsq_rco.ps1`; config keys `gsq_rco_dir`, `hf_exe`; engine entry
   `gsq_rco_llamacpp`; report `docs/engines/gsq-rco-iq1_m.md`.
-- **GPU/ports observed 2026-12-28 ~05:45 local:** port 18096 is held by the
-  Mistral 5 Nano / NemoChonk audit server (`strata-nemochonk.exe`, PID 61760)
-  using 22,631 MiB VRAM (1,508 MiB free); ports 18097/18098/18099 are free.
-  Do not kill the NemoChonk server; wait until it is stopped by its own audit
-  helper before starting any DeepSeek arm.
+- **GPU/ports state 2026-12-28 after the IQ1_M run started:** the NemoChonk /
+  Mistral 5 Nano audit server on port 18096 (`strata-nemochonk.exe` PID 50024
+  + its `serve.server` wrapper PID 48736) was stopped at ~06:40 local with
+  explicit user approval; VRAM fell to 1,488 MiB and RAM free rose to
+  87.3 GiB. The GSQ-RCO IQ1_M llama.cpp server (`llama-server.exe` PID 64404,
+  port 18097, 32K, vision on, label `deepseek-v41-gsq-rco-iq1_m-32k`) is
+  running as of the last update; ports 18096/18098/18099 are free. One
+  server at a time; check `nvidia-smi` and `:18096`/`:18097` before starting
+  anything. Stop IQ1_M with `scripts\gsq-rco\stop_gsq_rco.ps1 -Label
+  deepseek-v41-gsq-rco-iq1_m-32k -Port 18097`.
 - **Engine:** llama.cpp **b13400** (`1.2.0-dev`, build 13400, commit
   `e14727229`, Clang 22.1.8 Windows x86_64) at
   `C:\Users\MSI\qwen4-a3b-bench\llama-b13400\llama-server.exe`.
@@ -245,10 +272,10 @@ Config: `--load-mode auto --lazy-mode on -ot per_layer_token_embd.weight=CPU
   performance, context curve, VRAM/RAM cliff matrix, fairness rules.
 - `docs/engines/strata-bringup.md` - 5-part bring-up playbook with exact
   blocker errors, pinned toolchain, patch/build, model preparation, gate.
-- `docs/engines/gsq-rco-iq1_m.md` - ISTA-DASLab GSQ-RCO `IQ1_M` preparation
-  report (2026-12-28): pinned revision, upstream build table, file
-  sizes/hashes, fit rationale, dependency audit, launcher flags and pending
-  measurement plan. No local measurements yet.
+- `docs/engines/gsq-rco-iq1_m.md` - ISTA-DASLab GSQ-RCO `IQ1_M` report
+  (2026-12-28): pinned revision, upstream build table, file sizes/hashes, fit
+  rationale, dependency audit, launcher flags, measured quick-suite results
+  and remaining measurement plan.
 - `patches/README.md` - patch conventions/apply safety and index.
 - `patches/strata-v0.2.13-mixed-mxfp4-down.patch` - engine source patch
   (`src/dsv41/ds4_model.cu`, `ds4_gguf.cu`) against Strata tag `v0.2.13`;
@@ -277,8 +304,9 @@ Config: `--load-mode auto --lazy-mode on -ot per_layer_token_embd.weight=CPU
   byte-size disk check, `-Quant IQ1_M|IQ1_S|IQ2_XXS`, `-Vision`, `-Draft`,
   `-PlanOnly`), `start_gsq_rco.ps1` (dry run; `-Run` starts llama.cpp b13400
   with `--model <shard1> --ple <Engram>` on port 18097; label default
-  `deepseek-v41-gsq-rco-iq1_m-32k`) and `stop_gsq_rco.ps1`. Prepared
-  2026-12-28; flags are an untested carry-over from the UD-IQ3_XXS profile.
+  `deepseek-v41-gsq-rco-iq1_m-32k`) and `stop_gsq_rco.ps1`. Validated
+  2026-12-28 (download complete, server started, quick suite measured); flags
+  are a carry-over from the UD-IQ3_XXS profile and not tuned for this quant.
 - `results/deepseek-2026-12/` - existing llama.cpp suite/probes plus new live
   2026-12-20 harness outputs under `strata-coder/` (existing raw files
   untouched; never overwrite/delete old results; add timestamped descriptive
@@ -513,13 +541,13 @@ reporting rule:
   `D:\Strata0213\build_dsv41.bat` (CUDA 12.9, ~1 min incremental), then
   regenerate the patch with `git -C D:\Strata0213\src\strata diff`; verify
   with `tools/dsv41/smoke.py` before restarting the server (stop Swift first).
-- Candidate next steps (unmeasured; only if user asks): finish/verify the
-  GSQ-RCO `IQ1_M` download (`hf download` re-run checks completeness), then run
-  `scripts/run_cross_engine_eval.py`, the canonical context sweep and
-  `scripts/bench_deepseek_v41.py` against the server from `start_gsq_rco.ps1`;
-  tune `--moe-cache-mib` / ubatch / load-mode for `IQ1_M`; optional DSpark
-  draft for 1214 (`download_gsq_rco.ps1 -Draft`, 8.51 GB, not downloaded —
-  will compete with the backbone for 24 GB VRAM); longer contexts/quantised
-  KV. Never claim these are faster without measuring.
+- Candidate next steps (unmeasured; only if user asks): collect/record the
+  cross-engine correctness gate output started on 2026-12-28, run the
+  calibrated context sweep (`run_context_sweep.py`; 30K-token prefill is about
+  9 minutes at 54 tok/s), tune `--moe-cache-mib` / `--load-mode none` (loader
+  hint) / ubatch for `IQ1_M`, test thinking-on six-problem and vision input;
+  optional DSpark draft for 1214 (`download_gsq_rco.ps1 -Draft`, 8.51 GB, not
+  downloaded — will compete with the backbone for 24 GB VRAM). Never claim
+  these are faster without measuring.
 - Qwen4/Swift daily-driver audits and OpenCode config live in the sibling repo
   `D:\Github\qwen4-35b-a3b-rtx4090-audit`; this repo is for DeepSeek only.

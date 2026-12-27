@@ -1,0 +1,3 @@
+test,run,status,prompt_tokens,completion_tokens,reasoning_tokens,ttft_ms,total_s,prefill_tok_s,decode_tok_s,finish_reason,peak_vram_mib,ram_peak_gib,correct,of,note
+smoke,1,OK,15,8,,4524.7,5.6843,3.336029586579197,6.03357252138686,stop,18894.0,107.5,1,1,thinking off; expects exact DEEPSEEK_V41_OK
+identity,1,OK,19,10,,4380.1,6.5796,4.360488466508006,4.092587051600247,stop,18926.0,108.6,,,identity

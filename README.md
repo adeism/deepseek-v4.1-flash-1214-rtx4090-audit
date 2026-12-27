@@ -5,18 +5,23 @@ Audit of **DeepSeek-V4.1-Flash-1214** (`unsloth/DeepSeek-V4.1-Flash-1214-GGUF`,
 128 GB DDR5 and an i9-13900K under Windows 11. Every number here was measured
 on this machine unless marked upstream.
 
-> **Update 2026-12-28 — new arm prepared (download in progress, not yet measured).**
+> **Update 2026-12-28 — ISTA-DASLab GSQ-RCO `IQ1_M` measured (llama.cpp quick suite).**
 > The `UD-IQ3_XXS` folder was deleted on 2026-12-28 at the user's direction to
 > free disk space (D: free went from 39.22 GiB to 406.84 GiB), and the
 > **ISTA-DASLab GSQ-RCO `IQ1_M`** build (`ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF`,
 > revision `02631ea947c2548e52b520d72a8fe63d43804bf5`; 121.04 GB backbone in 5
 > shards + shared 110.60 GB Engram loaded with `--ple` + 0.52 GB mmproj Q8_0 =
-> 232.15 GB to download) is being downloaded to
-> `D:\llm-models\DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF\`. Upstream model card:
-> 1.75 bpw, task average 94.00 (100.2% recovery of the base model) — **upstream,
-> not measured on this PC**. The `UD-IQ3_XXS` and Coder numbers below were
-> measured before the deletion and remain the only measured results. Details,
-> dependency audit and commands: [docs/engines/gsq-rco-iq1_m.md](docs/engines/gsq-rco-iq1_m.md).
+> 232.15 GB download) was fetched to `D:\llm-models\DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF\`
+> (all 7 files size-verified; D: free 190.63 GiB) and measured on llama.cpp
+> b13400: decode **5.155 / 5.029 / 5.655 tok/s** (mean **5.28**, 3 × 128
+> tokens), prefill **26.70 / 54.35 tok/s** at 419 / 1,488 tokens (needle
+> `48217` ✓), six-problem thinking-off **2/6**, thinking probe `391` ✓, strict
+> JSON valid, `is_prime` 6/6, identity "I'm Claude, developed by Anthropic.";
+> peak VRAM 19,020 MiB, peak RAM 112.27 GiB used / 15.42 GiB available. This is
+> ~3.8× the `UD-IQ3_XXS` llama.cpp decode (1.39 tok/s mean) and below the
+> official ISTA-DAS-Coder on Strata 0.2.13 (20.93 tok/s mean). The `UD-IQ3_XXS`
+> and Coder numbers below were measured before the deletion and remain the
+> historical record. Details: [docs/engines/gsq-rco-iq1_m.md](docs/engines/gsq-rco-iq1_m.md).
 
 **Verdict:** `UD-IQ3_XXS` is the highest-quality DeepSeek-V4.1-Flash-1214 quant
 whose documented memory footprint fits this PC, and it **loads and answers
@@ -175,7 +180,7 @@ results `results/strata-coder-2026-12/`; helpers
 `scripts/strata-coder/start_strata_coder.ps1` and `stop_strata_coder.ps1`.
 The server was left running on `http://127.0.0.1:18097` (PID 25436).
 
-## ISTA-DASLab GSQ-RCO IQ1_M on llama.cpp (prepared 2026-12-28, measurement pending)
+## ISTA-DASLab GSQ-RCO IQ1_M on llama.cpp (measured 2026-12-28, quick suite)
 
 The previous `UD-IQ3_XXS` quant (394.7 GB, 233.5 GB non-Engram) was
 memory-bound on this PC (llama.cpp 1.39 tok/s decode, near-OOM RAM). The GSQ-RCO
@@ -208,10 +213,33 @@ isolated Strata 0.2.13 in `D:\Strata0213` still runs the 1017 Coder set).
 .\scripts\gsq-rco\stop_gsq_rco.ps1 -Label deepseek-v41-gsq-rco-iq1_m-32k -Port 18097
 ```
 
-**No GSQ-RCO speed, memory or quality numbers exist yet for this PC**; the
-launcher uses the `UD-IQ3_XXS` llama.cpp profile as an untested starting point.
-Full preparation notes, file hashes and the measurement plan:
-[docs/engines/gsq-rco-iq1_m.md](docs/engines/gsq-rco-iq1_m.md).
+Measured on 2026-12-28 with llama.cpp b13400 (`--ple` Engram, `-cmoe
+--moe-cache-mib 8192`, 32,768 context, vision on, `cache_prompt:false`,
+thinking off except the thinking probe), port 18097, startup 92.2 s (`READY
+pid=64404`); raw files under `results/deepseek-2026-12/gsq-rco/`:
+
+| Cell | Prompt / completion | Prefill / TTFT | Decode | Wall | Result |
+|---|---|---|---|---|---|
+| Smoke (thinking off) | 15 / 8 | 2.86 s (5.29 tok/s) | 7.63 tok/s | 3.78 s | OK `DEEPSEEK_V41_OK` |
+| Identity | 19 / 10 | 3.07 s (6.21 tok/s) | 4.59 tok/s | 5.03 s | "I'm Claude, developed by Anthropic." |
+| Decode ×3 (128 tok) | 52/49/49 / 128 | 10.16/10.43/10.46 s | **5.155 / 5.029 / 5.655 tok/s** (mean **5.28**) | 34.80 / 35.68 / 32.92 s | finish `length` |
+| Prefill + needle | 419 / 3 | 15.70 s (**26.70 tok/s**) | 3.58 tok/s | 16.26 s | `48217` ✓ |
+| Prefill + needle | 1,488 / 3 | 27.38 s (**54.35 tok/s**) | 4.03 tok/s | 27.88 s | `48217` ✓ |
+| Six-problem, thinking off | 237 / 37 | 15.93 s (14.88 tok/s) | 4.35 tok/s | 24.22 s | **2/6** (E, F) |
+| Thinking probe 17×23, effort 75 | 48 / 26 | 11.31 s (4.24 tok/s) | 5.00 tok/s | 16.31 s | `391` ✓, 89 reasoning chars |
+| Strict JSON, thinking off | 72 / 127 | 11.79 s (6.11 tok/s) | 4.38 tok/s | 40.58 s | valid ✓ |
+| Code `is_prime`, thinking off | 41 / 78 | 9.39 s (4.37 tok/s) | 4.72 tok/s | 25.71 s | **6/6** ✓ |
+
+Peak board VRAM **19,020 MiB** (min free 5,119 MiB); idle loaded 18,926 MiB
+used / 5,213 MiB free; peak RAM **112.27 GiB** used / **15.42 GiB** available
+(idle loaded 108.94 / 18.76); llama-server working set peak 74,006.8 MiB; GPU
+power peak 136.79 W, 49 °C. Engine log: `pinned 61256.25 of 109552.50 MiB of
+mmap'd weights` and a loader hint that `--load-mode none` may be faster with
+the CPU tensor overrides. `scripts/run_cross_engine_eval.py` was started the
+same day (output under `results/deepseek-2026-12/gsq-rco/`); the calibrated
+context sweep and tuning probes are still pending. The launcher flags are the
+`UD-IQ3_XXS` starting profile, not tuned for this quant. Full report, file
+hashes and remaining plan: [docs/engines/gsq-rco-iq1_m.md](docs/engines/gsq-rco-iq1_m.md).
 
 ## How to run
 
@@ -321,11 +349,13 @@ readiness, `/health`, and VRAM ≥ 5,000 MiB.
   isolated Strata 0.2.13 official-engine Coder helpers on port 18097.
 - `scripts/gsq-rco/download_gsq_rco.ps1`, `start_gsq_rco.ps1`,
   `stop_gsq_rco.ps1` - ISTA-DASLab GSQ-RCO (IQ1_M default) downloader with
-  disk-space check, llama.cpp `--ple` launcher/stopper on port 18097 (prepared
-  2026-12-28, not yet validated against downloaded files).
-- `docs/engines/gsq-rco-iq1_m.md` - GSQ-RCO IQ1_M preparation report: revision,
-  file sizes/hashes, quant selection, dependency audit, launch profile and
-  pending measurement plan.
+  disk-space check, llama.cpp `--ple` launcher/stopper on port 18097 (download
+  completed and launcher validated 2026-12-28).
+- `docs/engines/gsq-rco-iq1_m.md` - GSQ-RCO IQ1_M report: revision, file
+  sizes/hashes, quant selection, dependency audit, launch profile, measured
+  quick-suite results and remaining measurement plan.
+- `results/deepseek-2026-12/gsq-rco/` - raw GSQ-RCO IQ1_M results (smoke and
+  quick-suite JSON/CSV/samples; cross-engine eval output as it completes).
 - `results/deepseek-2026-12/` - raw llama.cpp final-suite JSON/CSV/samples plus
   tuning-probe JSON/CSV sets; new live harness outputs under
   `results/deepseek-2026-12/strata-coder/`.
@@ -394,11 +424,15 @@ plus `deepseek-v4.1-flash-shared\`.
   deletion). The `UD-IQ3_XXS` measurements above were taken before the
   deletion and are kept as history. ISTA-DAS-Coder (178.51 GiB, 1017 set)
   remains on disk; its 1017 Engram/DSpark files are not reused for 1214.
-- **GSQ-RCO IQ1_M is prepared but not yet measured:** its `IQ1_M`
-  (94.00 task avg, 100.2% recovery) and the other GSQ-RCO figures are the
-  upstream model card's numbers, not local results; the launcher flags are an
-  untested carry-over from the `UD-IQ3_XXS` profile. Other 1-bit/2-bit
-  DeepSeek sets beyond `IQ1_M` are untested here.
+- **GSQ-RCO IQ1_M is measured only with the quick llama.cpp suite
+  (2026-12-28):** decode mean **5.28 tok/s**, prefill **26.70 / 54.35 tok/s**
+  at 419 / 1,488 tokens, six-problem thinking-off **2/6**, thinking probe
+  `391`, JSON valid, `is_prime` 6/6; one 32K session, one server start, the
+  launcher flags are a carry-over from the `UD-IQ3_XXS` profile and untuned.
+  The `IQ1_M` upstream quality row (94.00 task avg, 100.2% recovery) is the
+  model card's number, not a local benchmark. Calibrated context sweep,
+  thinking-on six-problem, vision input and DSpark are not tested; other
+  1-bit/2-bit DeepSeek sets beyond `IQ1_M` are untested here.
 - **Coder is fast but weaker on general reasoning in this quick suite:**
   six-problem thinking-off 1/6 vs 3/6 for `UD-IQ3_XXS`; thinking-on 6/6 but
   69.62 s. Identity answered "I am Claude, developed by Anthropic." The code

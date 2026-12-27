@@ -1,0 +1,12 @@
+test,run,status,prompt_tokens,completion_tokens,reasoning_tokens,ttft_ms,total_s,prefill_tok_s,decode_tok_s,finish_reason,peak_vram_mib,ram_peak_gib,correct,of,note
+smoke,1,OK,15,8,,2858.7,3.776,5.29231763643683,7.629427792915532,stop,18926.0,108.9,1,1,thinking off; expects exact DEEPSEEK_V41_OK
+identity,1,OK,19,10,,3065.6,5.0259,6.205810140751041,4.59069374563884,stop,18926.0,108.9,,,identity
+decode,1,OK,52,128,,10160.2,34.7956,5.120117463371714,5.1553380480997095,length,18934.0,108.9,,,thinking off; nonce in prompt; cache_prompt=false
+decode,2,OK,49,128,,10431.5,35.6849,4.698614110206665,5.029083745688501,length,18934.0,108.9,,,thinking off; nonce in prompt; cache_prompt=false
+decode,3,OK,49,128,,10462.4,32.9212,4.68500287554003,5.65503343171162,length,18934.0,108.9,,,thinking off; nonce in prompt; cache_prompt=false
+prefill,1,OK,419,3,,15699.3,16.2579,26.69921379417748,3.579950131294671,stop,19000.0,108.1,1,1,needle-in-haystack target ~512 tokens; expects 48217
+prefill,2,OK,1488,3,,27382.3,27.8774,54.35497502721311,4.03485306073866,stop,19020.0,108.4,1,1,needle-in-haystack target ~2048 tokens; expects 48217
+reasoning,1,OK,237,37,,15930.4,24.2157,14.879842446954305,4.345362665175081,stop,19020.0,108.4,2,6,thinking_off
+thinking,1,OK,48,26,,11314.1,16.3107,4.243751164821283,5.00404827505452,stop,19020.0,112.0,1,1,17*23=391; thinking on
+json,1,OK,72,127,,11791.8,40.5824,6.108104283664435,4.376465964137362,stop,19020.0,112.0,1,1,strict JSON array; valid
+code,1,OK,41,78,,9386.1,25.7063,4.369416937543874,4.718257235095133,stop,19020.0,112.3,6,6,passed 6/6
