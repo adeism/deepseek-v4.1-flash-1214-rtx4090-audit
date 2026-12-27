@@ -11,6 +11,7 @@ Sources:
 - [Full audit (llama.cpp UD-IQ3_XXS)](../full-audit.md)
 - [Patched Strata 0.2.13 report](strata-patch.md)
 - [Official ISTA-DAS-Coder report](strata-coder.md)
+- [ISTA-DASLab GSQ-RCO IQ1_M preparation (pending, not measured)](gsq-rco-iq1_m.md)
 - [Strata bring-up playbook](strata-bringup.md)
 - [Patch index](../../patches/README.md)
 - [README](../../README.md), [AGENTS](../../AGENTS.md)
@@ -175,3 +176,21 @@ The 128K tier was started separately and intentionally stopped once the scope de
   - six-problem suite thinking off/on (`scripts/bench_deepseek_v41.py` or existing clients)
   - VRAM/RAM peak/min-free evidence and raw logs.
 - **Report honestly:** note unofficial patch vs signed official; note pruned Coder quality caveats and identity; never compare patched/official Coder as controlled A/B without labelling quant/model differences.
+
+---
+
+## 6. Pending Arm — ISTA-DASLab GSQ-RCO IQ1_M (prepared 2026-12-28, NOT measured)
+
+**Status: download in progress; zero local measurements.** This arm is listed
+only so future sessions know it exists and where its provenance lives; do not
+merge it into the measured tables above until raw JSON/CSV/logs are saved under
+`results/`.
+
+| Dimension | `llama.cpp` b13400 + ISTA-DASLab GSQ-RCO `IQ1_M` (pending) |
+|---|---|
+| **Model** | `ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF`, revision `02631ea947c2548e52b520d72a8fe63d43804bf5`. `IQ1_M` 1.75 bpw: 5 backbone shards 121.04 GB (112.72 GiB) + shared `Engram-IQ4_NL` 110.60 GB (103.00 GiB, `--ple`) + optional mmproj Q8_0 0.52 GB = 232.15 GB / 216.21 GiB to download. Destination `D:\llm-models\DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF\`. |
+| **Upstream quality (model card, not local)** | Task avg 94.00 / recovery 100.2% of base (AIME25 99.17, GPQA-D 91.58, LCB v6 91.24). `IQ1_S` 92.81 / 98.9%; `IQ2_XXS` 93.52 / 99.7%. Upstream ran with BF16 Engram; not re-verified here. |
+| **Why this quant** | Backbone 121.04 GB leaves about 100 GB for RAM after GPU offload on 24 GB VRAM + 128 GB RAM; Engram stays mmap'd on NVMe. `IQ2_XXS` (138.81 GB backbone) would need about 115+ GB in RAM; `IQ1_S` (103.84 GB) is the RAM-safer fallback. Estimates only. |
+| **Engine / helpers** | llama.cpp b13400 (`C:\Users\MSI\qwen4-a3b-bench\llama-b13400\llama-server.exe`; `--help` lists `--ple`/`--shard`) driven by `scripts/gsq-rco/start_gsq_rco.ps1`; flags carried over from the `UD-IQ3_XXS` profile and untested for this quant. |
+| **Historical note** | `UD-IQ3_XXS` was deleted 2026-12-28 to free disk space (D: 39.22 -> 406.84 GiB free); its measured rows above remain the historical record. ISTA-DAS-Coder (1017 set) is untouched; its 1017 Engram is not used for 1214. |
+| **All performance / memory / correctness cells** | `Pending (download in progress; see docs/engines/gsq-rco-iq1_m.md)` |

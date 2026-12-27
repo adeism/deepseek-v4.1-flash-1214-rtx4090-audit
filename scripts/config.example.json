@@ -2,7 +2,9 @@
   "_comment": "Copy this file to scripts/config.local.json and replace placeholders with local paths. config.local.json is gitignored. Resolution order in PowerShell scripts: explicit CLI parameter > environment variable > scripts/config.local.json > actionable error.",
   "llama_server_bin": "C:/path/to/llama-b13400/llama-server.exe",
   "cuda_runtime_dir": "C:/path/to/torch/lib",
+  "hf_exe": "hf",
   "models_dir": "C:/path/to/DeepSeek-V4.1-Flash-1214-GGUF/UD-IQ3_XXS",
+  "gsq_rco_dir": "C:/path/to/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF",
   "strata_dir": "C:/path/to/Strata0213",
   "strata_coder_config": "C:/path/to/Strata0213/terminal/0.1.59/strata-deepseek-v4.1-flash-ista-das-coder.json",
   "strata_patched_config": "C:/path/to/Strata0213/strata-deepseek-v41-iq3xxs.json",
@@ -21,6 +23,10 @@
     "strata_coder": {
       "base_url": "http://127.0.0.1:18097/v1",
       "model": "deepseek-v4.1-flash"
+    },
+    "gsq_rco_llamacpp": {
+      "base_url": "http://127.0.0.1:18097/v1",
+      "model": "deepseek-v4.1-flash-1214-gsq-rco"
     }
   }
 }

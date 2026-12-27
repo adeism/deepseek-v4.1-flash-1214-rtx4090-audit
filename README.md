@@ -5,6 +5,19 @@ Audit of **DeepSeek-V4.1-Flash-1214** (`unsloth/DeepSeek-V4.1-Flash-1214-GGUF`,
 128 GB DDR5 and an i9-13900K under Windows 11. Every number here was measured
 on this machine unless marked upstream.
 
+> **Update 2026-12-28 — new arm prepared (download in progress, not yet measured).**
+> The `UD-IQ3_XXS` folder was deleted on 2026-12-28 at the user's direction to
+> free disk space (D: free went from 39.22 GiB to 406.84 GiB), and the
+> **ISTA-DASLab GSQ-RCO `IQ1_M`** build (`ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF`,
+> revision `02631ea947c2548e52b520d72a8fe63d43804bf5`; 121.04 GB backbone in 5
+> shards + shared 110.60 GB Engram loaded with `--ple` + 0.52 GB mmproj Q8_0 =
+> 232.15 GB to download) is being downloaded to
+> `D:\llm-models\DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF\`. Upstream model card:
+> 1.75 bpw, task average 94.00 (100.2% recovery of the base model) — **upstream,
+> not measured on this PC**. The `UD-IQ3_XXS` and Coder numbers below were
+> measured before the deletion and remain the only measured results. Details,
+> dependency audit and commands: [docs/engines/gsq-rco-iq1_m.md](docs/engines/gsq-rco-iq1_m.md).
+
 **Verdict:** `UD-IQ3_XXS` is the highest-quality DeepSeek-V4.1-Flash-1214 quant
 whose documented memory footprint fits this PC, and it **loads and answers
 correctly** on llama.cpp b13400. On llama.cpp it is **not interactive**: decode
@@ -162,6 +175,44 @@ results `results/strata-coder-2026-12/`; helpers
 `scripts/strata-coder/start_strata_coder.ps1` and `stop_strata_coder.ps1`.
 The server was left running on `http://127.0.0.1:18097` (PID 25436).
 
+## ISTA-DASLab GSQ-RCO IQ1_M on llama.cpp (prepared 2026-12-28, measurement pending)
+
+The previous `UD-IQ3_XXS` quant (394.7 GB, 233.5 GB non-Engram) was
+memory-bound on this PC (llama.cpp 1.39 tok/s decode, near-OOM RAM). The GSQ-RCO
+repo offers smaller non-uniform builds of the same base model; the shared Engram
+table (110.60 GB) is stored once and loaded with `--ple`.
+
+Upstream model-card numbers (not re-measured here; GB = 10^9 bytes):
+
+| Build | bpw | Backbone | Engram (shared) | Total download | Upstream task avg / recovery | Fit on 24 GB VRAM + 128 GB RAM | Decision |
+|---|---:|---:|---:|---:|---|---|---|
+| `IQ1_S` | 1.50 | 103.84 GB | 110.60 GB | 214.44 GB | 92.81 / 98.9% | Most RAM headroom | Fallback |
+| **`IQ1_M`** | **1.75** | **121.04 GB** | **110.60 GB** | **231.64 GB** | **94.00 / 100.2%** | About 20 GB VRAM + about 100 GB RAM after GPU offload; Engram mmap'd on NVMe | **Selected (prepared)** |
+| `IQ2_XXS` | 2.00 | 138.81 GB | 110.60 GB | 249.40 GB | 93.52 / 99.7% | About 115+ GB would have to stay in RAM — too tight for 128 GB | Not selected |
+
+Dependency audit on 2026-12-28: llama.cpp **b13400** (already the repo engine)
+and Unsloth prebuilt **b13029** both list `--ple`/`--shard` and
+`--spec-type draft-dspark`; `hf` CLI 0.35.3 downloads this public repo without
+login; LM Studio's llama.cpp backend has no `--ple`; Ollama 0.40.1 fails to start
+its server; current Strata releases have retired DeepSeek-V4.1 (only the
+isolated Strata 0.2.13 in `D:\Strata0213` still runs the 1017 Coder set).
+
+```powershell
+# Download IQ1_M + shared Engram + mmproj Q8_0 (232.15 GB) to gsq_rco_dir
+.\scripts\gsq-rco\download_gsq_rco.ps1 -Quant IQ1_M -Vision -PlanOnly
+.\scripts\gsq-rco\download_gsq_rco.ps1 -Quant IQ1_M -Vision
+
+# Start on port 18097 (dry run without -Run); stop with stop_gsq_rco.ps1
+.\scripts\gsq-rco\start_gsq_rco.ps1 -Quant IQ1_M -Context 32768 -Vision
+.\scripts\gsq-rco\start_gsq_rco.ps1 -Quant IQ1_M -Context 32768 -Vision -Run
+.\scripts\gsq-rco\stop_gsq_rco.ps1 -Label deepseek-v41-gsq-rco-iq1_m-32k -Port 18097
+```
+
+**No GSQ-RCO speed, memory or quality numbers exist yet for this PC**; the
+launcher uses the `UD-IQ3_XXS` llama.cpp profile as an untested starting point.
+Full preparation notes, file hashes and the measurement plan:
+[docs/engines/gsq-rco-iq1_m.md](docs/engines/gsq-rco-iq1_m.md).
+
 ## How to run
 
 ### Portable config setup
@@ -268,6 +319,13 @@ readiness, `/health`, and VRAM ≥ 5,000 MiB.
   isolated Strata 0.2.13 patched-engine server helpers on port 18097.
 - `scripts/strata-coder/start_strata_coder.ps1`, `stop_strata_coder.ps1` -
   isolated Strata 0.2.13 official-engine Coder helpers on port 18097.
+- `scripts/gsq-rco/download_gsq_rco.ps1`, `start_gsq_rco.ps1`,
+  `stop_gsq_rco.ps1` - ISTA-DASLab GSQ-RCO (IQ1_M default) downloader with
+  disk-space check, llama.cpp `--ple` launcher/stopper on port 18097 (prepared
+  2026-12-28, not yet validated against downloaded files).
+- `docs/engines/gsq-rco-iq1_m.md` - GSQ-RCO IQ1_M preparation report: revision,
+  file sizes/hashes, quant selection, dependency audit, launch profile and
+  pending measurement plan.
 - `results/deepseek-2026-12/` - raw llama.cpp final-suite JSON/CSV/samples plus
   tuning-probe JSON/CSV sets; new live harness outputs under
   `results/deepseek-2026-12/strata-coder/`.
@@ -321,18 +379,26 @@ Scripts and patches are licensed under the **MIT License** (Copyright 2026
 Ade Ismail). Benchmark reports, documentation, and measurement data are
 licensed under **CC BY 4.0**. See [LICENSE](LICENSE).
 
-Model files stay outside the repo: `UD-IQ3_XXS` at
-`<MODELS_DIR>\DeepSeek-V4.1-Flash-1214-GGUF\UD-IQ3_XXS\` and ISTA-DAS-Coder
-at `<STRATA_DIR>\data\models\deepseek-v4.1-flash-ISTA-DAS-Coder\` plus
-`deepseek-v4.1-flash-shared\`.
+Model files stay outside the repo: `UD-IQ3_XXS` was at
+`<MODELS_DIR>\DeepSeek-V4.1-Flash-1214-GGUF\UD-IQ3_XXS\` (deleted 2026-12-28);
+the GSQ-RCO `IQ1_M` set is being downloaded to
+`D:\llm-models\DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF\` (`gsq_rco_dir`); the
+ISTA-DAS-Coder set stays at `<STRATA_DIR>\data\models\deepseek-v4.1-flash-ISTA-DAS-Coder\`
+plus `deepseek-v4.1-flash-shared\`.
 
 ## Caveats
 
-- Two DeepSeek models are on disk: `UD-IQ3_XXS` (367.63 GiB) and
-  ISTA-DAS-Coder (178.51 GiB); D: had **192.3 GiB free** after the Coder
-  install. The old Qwen3.8 experiment set `D:\StrataModels` (215.27 GiB) was
-  deleted to make room; no active model was removed. Other 1-bit/2-bit
-  DeepSeek sets are untested.
+- **Disk state (2026-12-28):** `UD-IQ3_XXS` (367.63 GiB) was deleted at the
+  user's request to make room for the GSQ-RCO `IQ1_M` download (needed
+  232.15 GB / 216.21 GiB; D: had 39.22 GiB free before, 406.84 GiB after the
+  deletion). The `UD-IQ3_XXS` measurements above were taken before the
+  deletion and are kept as history. ISTA-DAS-Coder (178.51 GiB, 1017 set)
+  remains on disk; its 1017 Engram/DSpark files are not reused for 1214.
+- **GSQ-RCO IQ1_M is prepared but not yet measured:** its `IQ1_M`
+  (94.00 task avg, 100.2% recovery) and the other GSQ-RCO figures are the
+  upstream model card's numbers, not local results; the launcher flags are an
+  untested carry-over from the `UD-IQ3_XXS` profile. Other 1-bit/2-bit
+  DeepSeek sets beyond `IQ1_M` are untested here.
 - **Coder is fast but weaker on general reasoning in this quick suite:**
   six-problem thinking-off 1/6 vs 3/6 for `UD-IQ3_XXS`; thinking-on 6/6 but
   69.62 s. Identity answered "I am Claude, developed by Anthropic." The code

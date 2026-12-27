@@ -9,6 +9,15 @@ measured feasibility test, quant selection, scripts, raw JSON/CSV, and
 caveats. Every number in the docs was measured on this machine unless marked
 as upstream; conclusions must stay tied to logs and raw JSON.
 
+**2026-12-28 update:** the `UD-IQ3_XXS` folder was deleted at the user's
+choice to free disk space and a new arm is **prepared only** (download still in
+progress, zero local measurements): **ISTA-DASLab GSQ-RCO `IQ1_M`**
+(`ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF`, revision
+`02631ea947c2548e52b520d72a8fe63d43804bf5`) on llama.cpp with the shared
+110.60 GB Engram file loaded through `--ple`. See the 2026-12-28 bullets in
+the context section, `docs/engines/gsq-rco-iq1_m.md`, and
+`scripts/gsq-rco/`.
+
 This repo was split out of `D:\Github\qwen4-35b-a3b-rtx4090-audit` (Qwen4 /
 Swift audits) so each model has its own repository. Sibling audits: Qwen4-35B-A3B/Swift
 (<https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit>), Muse Glimmer 1.5 30B (<https://github.com/adeism/muse-glimmer-1.5-30b-rtx4090-audit>) and Mistral 5 Nano /
@@ -23,7 +32,7 @@ benchmark artifacts here.
 - Preserve measured numbers, tables, paths, and caveats exactly; never invent
   or "fix" a measured value. Use English number formatting in prose.
 
-## Hardware, model, and software context (as of 2026-12-19)
+## Hardware, model, and software context (as of 2026-12-19; updated 2026-12-28)
 
 - **Machine drift:** 4×32 GB Corsair DDR5-5200 modules running at **4000
   MT/s**, display on the **RTX 4090** (1920×1080@60; Intel UHD 770 present but
@@ -48,7 +57,61 @@ benchmark artifacts here.
   experiment set `D:\StrataModels` (215.27 GiB) was deleted on 2026-12-19 to
   free space; no active model was removed. D: had **192.3 GiB free** after the
   Coder install; models live outside the repo; never commit or delete them
-  without being asked.
+  without being asked. **Update 2026-12-28:** the `UD-IQ3_XXS` folder was
+  deleted at the user's direction (see the 2026-12-28 bullets below); the
+  `UD-IQ3_XXS` location and numbers in this file are historical.
+- **2026-12-28 — UD-IQ3_XXS deleted, ISTA-DASLab GSQ-RCO IQ1_M prepared
+  (download in progress, NOT yet measured):** per the user's choice the
+  `UD-IQ3_XXS` folder (`D:\llm-models\DeepSeek-V4.1-Flash-1214-GGUF\`,
+  367.6 GB) was deleted on 2026-12-28; D: free went 39.22 GiB to 406.84 GiB.
+  New target: `ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF`, revision
+  `02631ea947c2548e52b520d72a8fe63d43804bf5` (last modified 2026-12-22,
+  checked 2026-12-28), build **`IQ1_M`** (1.75 bpw): 5 backbone shards
+  `DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M-0000i-of-00005.gguf` (121.04 GB
+  total / 112.72 GiB; shard 1 is 5,779,749 bytes of metadata), shared Engram
+  `DeepSeek-V4.1-Flash-1214-Engram-IQ4_NL.gguf` (110.60 GB / 103.00 GiB,
+  loaded with `--ple`; identical for all GSQ-RCO builds; the 1017 Engram
+  differs and must not be used), plus downloaded
+  `mmproj-DeepSeek-V4.1-Flash-1214-Q8_0.gguf` (0.52 GB / 0.48 GiB). Selected
+  set = 232.15 GB = 216.21 GiB at
+  `D:\llm-models\DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF\`. DSpark
+  (`dspark-DeepSeek-V4.1-Flash-1214-MXFP4.gguf`, 8.51 GB) is NOT downloaded.
+  Download started 2026-12-28 ~05:37 local (UTC+7) via `hf download`
+  (huggingface_hub 0.35.3); at update time shard 1, shard 5 and the mmproj
+  were complete and shards 2-4 + Engram were still downloading. **No GSQ-RCO
+  measurements exist yet; do not cite local numbers until raw JSON/CSV/logs
+  are saved under `results/`.**
+- **GSQ-RCO upstream model-card numbers (upstream, not local):** task avg /
+  recovery of base: `IQ1_S` 1.50 bpw, 103.84 GB backbone, 214.44 GB total,
+  92.81 / 98.9%; `IQ1_M` 1.75 bpw, 121.04 GB backbone, 231.64 GB total,
+  94.00 / 100.2%; `IQ2_XXS` 2.00 bpw, 138.81 GB backbone, 249.40 GB total,
+  93.52 / 99.7%. Why `IQ1_M`: about 20 GB VRAM + about 100 GB RAM after GPU
+  offload fits the 127.7 GB visible RAM with the Engram mmap'd on the D: NVMe
+  SSD; `IQ2_XXS` would need about 115+ GB in RAM (too tight); `IQ1_S` is the
+  fallback if RAM is tight. Upstream benchmarks used BF16 Engram in llama.cpp,
+  not the IQ4_NL file.
+- **Dependency audit 2026-12-28:** llama.cpp **b13400** at
+  `C:\Users\MSI\qwen4-a3b-bench\llama-b13400\llama-server.exe` has
+  `--ple, --shard FNAME,...` and `--spec-type ... draft-dspark ...` (checked
+  in `--help`); Unsloth prebuilt **b13029** at
+  `C:\Users\MSI\.unsloth\llama.cpp\build\bin\Release\` also has
+  `src/models/deepseek41.cpp`, `--ple`/`--shard`, `draft-dspark` (no
+  `llama-cli.exe` there); CUDA 13 DLL dir as above (with it b13029 listed
+  `CUDA0: NVIDIA GeForce RTX 4090 (24563 MiB, 22405 MiB free)`). `hf` CLI
+  `C:\Users\MSI\miniconda3\Scripts\hf.exe` (huggingface_hub 0.35.3, hf_xet
+  1.8.0, hf_transfer 0.1.9) works without login on this public repo. Not
+  suitable: LM Studio llama.cpp 2.34.0 (no `--ple`), Ollama 0.40.1 (server
+  exits 1; no `--ple` path), current Strata / RustingStrata (DeepSeek-V4.1
+  retired; docs `DEEPSEEK41.md`, installed terminal 0.1.83
+  `strata models list` shows four DeepSeek rows `retired`). New helpers:
+  `scripts/gsq-rco/download_gsq_rco.ps1`, `start_gsq_rco.ps1`,
+  `stop_gsq_rco.ps1`; config keys `gsq_rco_dir`, `hf_exe`; engine entry
+  `gsq_rco_llamacpp`; report `docs/engines/gsq-rco-iq1_m.md`.
+- **GPU/ports observed 2026-12-28 ~05:45 local:** port 18096 is held by the
+  Mistral 5 Nano / NemoChonk audit server (`strata-nemochonk.exe`, PID 61760)
+  using 22,631 MiB VRAM (1,508 MiB free); ports 18097/18098/18099 are free.
+  Do not kill the NemoChonk server; wait until it is stopped by its own audit
+  helper before starting any DeepSeek arm.
 - **Engine:** llama.cpp **b13400** (`1.2.0-dev`, build 13400, commit
   `e14727229`, Clang 22.1.8 Windows x86_64) at
   `C:\Users\MSI\qwen4-a3b-bench\llama-b13400\llama-server.exe`.
@@ -182,6 +245,10 @@ Config: `--load-mode auto --lazy-mode on -ot per_layer_token_embd.weight=CPU
   performance, context curve, VRAM/RAM cliff matrix, fairness rules.
 - `docs/engines/strata-bringup.md` - 5-part bring-up playbook with exact
   blocker errors, pinned toolchain, patch/build, model preparation, gate.
+- `docs/engines/gsq-rco-iq1_m.md` - ISTA-DASLab GSQ-RCO `IQ1_M` preparation
+  report (2026-12-28): pinned revision, upstream build table, file
+  sizes/hashes, fit rationale, dependency audit, launcher flags and pending
+  measurement plan. No local measurements yet.
 - `patches/README.md` - patch conventions/apply safety and index.
 - `patches/strata-v0.2.13-mixed-mxfp4-down.patch` - engine source patch
   (`src/dsv41/ds4_model.cu`, `ds4_gguf.cu`) against Strata tag `v0.2.13`;
@@ -206,6 +273,12 @@ Config: `--load-mode auto --lazy-mode on -ot per_layer_token_embd.weight=CPU
 - `scripts/strata-coder/` - `start_strata_coder.ps1` (dry run; `-Run` starts
   and waits for `ready:` + models + VRAM >= 15,000 MiB) and
   `stop_strata_coder.ps1`; PID file `<StrataDir>\logs\strata-coder.pid`.
+- `scripts/gsq-rco/` - `download_gsq_rco.ps1` (hf CLI downloader with exact
+  byte-size disk check, `-Quant IQ1_M|IQ1_S|IQ2_XXS`, `-Vision`, `-Draft`,
+  `-PlanOnly`), `start_gsq_rco.ps1` (dry run; `-Run` starts llama.cpp b13400
+  with `--model <shard1> --ple <Engram>` on port 18097; label default
+  `deepseek-v41-gsq-rco-iq1_m-32k`) and `stop_gsq_rco.ps1`. Prepared
+  2026-12-28; flags are an untested carry-over from the UD-IQ3_XXS profile.
 - `results/deepseek-2026-12/` - existing llama.cpp suite/probes plus new live
   2026-12-20 harness outputs under `strata-coder/` (existing raw files
   untouched; never overwrite/delete old results; add timestamped descriptive
@@ -262,6 +335,15 @@ Config: `--load-mode auto --lazy-mode on -ot per_layer_token_embd.weight=CPU
 - **Stop:** `.\scripts\stop_deepseek_v41.ps1 -Label deepseek-v41-iq3xxs-32k
   -Port 18097`. It checks the PID command line; then wait for port clear and
   VRAM back to desktop idle.
+- **GSQ-RCO IQ1_M (prepared 2026-12-28; untested):** requires the downloaded
+  shards 1-5 + Engram (`gsq_rco_dir`). Stop any other GPU server first (check
+  `nvidia-smi` and ports; on 2026-12-28 port 18096 is held by the Mistral 5
+  Nano / NemoChonk audit). Dry run then start:
+  `.\scripts\gsq-rco\start_gsq_rco.ps1 -Quant IQ1_M -Context 32768 -Vision -Run`
+  (default label `deepseek-v41-gsq-rco-iq1_m-32k`); stop with
+  `.\scripts\gsq-rco\stop_gsq_rco.ps1 -Label deepseek-v41-gsq-rco-iq1_m-32k -Port 18097`.
+  Do not run benchmarks until the download is complete and sizes match
+  `docs/engines/gsq-rco-iq1_m.md` section 3.
 - `/v1/status` does not exist on llama-server; use `/health`, `/props`,
   `/v1/models`, `/metrics` (only if `--metrics`). Server stdout log is empty;
   logs are in `logs\<Label>-server.err`. `/props` showed `total_slots=1`,
@@ -431,11 +513,13 @@ reporting rule:
   `D:\Strata0213\build_dsv41.bat` (CUDA 12.9, ~1 min incremental), then
   regenerate the patch with `git -C D:\Strata0213\src\strata diff`; verify
   with `tools/dsv41/smoke.py` before restarting the server (stop Swift first).
-- Candidate next steps (unmeasured; only if user asks): larger
-  `--moe-cache-mib` with matching ubatch/fit (the ub 1024 probe left ~5 GiB
-  VRAM headroom), DSpark/MTP drafter (`dspark-DeepSeek-V4.1-Flash-1214-Q8_0.gguf`,
-  7.43 GB, not downloaded), longer contexts/quantised KV, or a lower-bit quant
-  after deleting IQ3_XXS (cannot fit two sets on D:). Never claim these are
-  faster without measuring.
+- Candidate next steps (unmeasured; only if user asks): finish/verify the
+  GSQ-RCO `IQ1_M` download (`hf download` re-run checks completeness), then run
+  `scripts/run_cross_engine_eval.py`, the canonical context sweep and
+  `scripts/bench_deepseek_v41.py` against the server from `start_gsq_rco.ps1`;
+  tune `--moe-cache-mib` / ubatch / load-mode for `IQ1_M`; optional DSpark
+  draft for 1214 (`download_gsq_rco.ps1 -Draft`, 8.51 GB, not downloaded —
+  will compete with the backbone for 24 GB VRAM); longer contexts/quantised
+  KV. Never claim these are faster without measuring.
 - Qwen4/Swift daily-driver audits and OpenCode config live in the sibling repo
   `D:\Github\qwen4-35b-a3b-rtx4090-audit`; this repo is for DeepSeek only.
