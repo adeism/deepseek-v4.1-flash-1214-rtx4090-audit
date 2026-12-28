@@ -1,11 +1,11 @@
-﻿llama-server version:
+llama-server version:
 llama-server.exe : version: 1.2.0-dev (build 13400, commit e14727229)
 At line:5 char:8
 + $ver = & "C:\Users\MSI\qwen4-a3b-bench\llama-b13400\llama-server.exe" ...
 +        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (version: 1.2.0-...mmit e14727229):String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
- 
+
 built with Clang 22.1.8 for Windows x86_64
 
 launch JSON: launch-gsq-rco-llamacpp-20261228.json
@@ -25,4 +25,3 @@ scripts/config.local.json:
     "gsq_rco_dir":  "D:/llm-models/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF",
     "hf_exe":  "C:/Users/MSI/miniconda3/Scripts/hf.exe"
 }
-
