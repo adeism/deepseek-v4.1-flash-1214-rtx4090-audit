@@ -1,8 +1,9 @@
 # ISTA-DASLab GSQ-RCO DeepSeek-V4.1-Flash-1214 — IQ1_M preparation (RTX 4090 24 GB + 128 GB RAM)
 
 **Status as of 2026-12-28: DOWNLOADED, SIZE-VERIFIED AND MEASURED — llama.cpp
-quick suite complete and cross-engine correctness gate passed; the calibrated
-context sweep was started the same day (see section 8/9).**
+quick suite, cross-engine correctness gate and calibrated 4K/32K context sweep
+all complete on this PC (see section 8/9); tuning probes, thinking-on
+six-problem, vision input and DSpark are still untested.**
 
 Local numbers in this file were measured on this PC on 2026-12-28 and are tied
 to the raw files under `results/deepseek-2026-12/gsq-rco/`. Everything in the
@@ -264,12 +265,25 @@ temperature 0.7 / top-p 0.9).
 - Calibrated context sweep (`scripts/run_context_sweep.py --engine
   gsq-rco-llamacpp --tiers 4096 32768 --reasoning-effort off --effort-style
   deepseek --temperature 0.7 --top-p 0.9 --top-k 0 --out-dir
-  results\deepseek-2026-12\gsq-rco\context-sweep --timeout 3600`) was started
-  at 06:58 local on 2026-12-28 and is **pending**; dry run planned a 4K target
-  of 2,048 tokens (capped by the 2,048 reserve) and a 32K target of 30,146
-  tokens (92.0% fill).
+  results\deepseek-2026-12\gsq-rco\context-sweep --timeout 3600`), run
+  06:59:02-07:07:46 local (523.9 s total), raw
+  `results/deepseek-2026-12/gsq-rco/context-sweep/context-sweep-20261228-065902.json`
+  (+ `.md`, server log, launch JSON and engine version text in the same
+  folder): **both tiers OK, 3-depth multi-needle (10%/50%/90%) all PASS.**
 
-## 9. Remaining measurement plan (2026-12-28: steps 1–4a done)
+  | Tier | Actual prompt tokens (fill) | Cold prefill & TTFT | Filled-context decode | Warm prefix + ~1K append | VRAM peak / free | 3-depth needle |
+  |---|---|---|---|---|---|---|
+  | 4K (4,096) | 2,052 (50.1%, capped by reserve; target 2,048) | 57.77 tok/s, 35.55 s | 4.22 tok/s (58 completion, `stop`) | 27.13 s TTFT, +881 tokens (cache_n 2,048), warm decode 4.28 tok/s | 19,020 / 5,119 MiB | 10% / 50% / 90% PASS |
+  | 32K (32,768) | 30,281 (92.41%; target 30,146) | 97.79 tok/s, 309.72 s | 4.94 tok/s (256 completion, `length`) | 30.75 s TTFT, +864 tokens (cache_n 30,277), warm decode 4.11 tok/s | 19,020 / 5,119 MiB | 10% / 50% / 90% PASS |
+
+  Both tiers returned the full needle JSON (`CEDAR-HARBOR`, `INC-40917`, port
+  `18427`, `eu-north-2`, `a91f4c`, `RT-58231`) and `WARM_ACK` for the warm
+  append; per-tier duration 107.05 s (4K) and 416.77 s (32K). GPU power in the
+  sweep peaked at 60.59 W, 51 °C (board VRAM unchanged at 19,020 MiB used /
+  5,119 MiB free throughout). Tier time is dominated by the cold prefill of
+  the single 30K prompt (309.6 s server prompt time).
+
+## 9. Remaining measurement plan (2026-12-28: steps 1–4 done)
 
 1. ~~Confirm every file in section 3 exists with the listed size~~ — done
    2026-12-28 (all seven exact).
@@ -280,10 +294,9 @@ temperature 0.7 / top-p 0.9).
 4. a. ~~Quick suite with `scripts/bench_deepseek_v41.py`~~ — done (section 8).
    b. ~~Cross-engine correctness gate `scripts/run_cross_engine_eval.py`~~ —
    done 2026-12-28, all checks passed (section 8).
-   c. Calibrated context sweep `scripts/run_context_sweep.py` with tiers
-   4,096 and 32,768 — **started 2026-12-28 06:58 local** into
-   `results\deepseek-2026-12\gsq-rco\context-sweep\`; result pending. At
-   54 tok/s prefill the 30K prompt alone is about 9 minutes per pass.
+   c. ~~Calibrated context sweep `scripts/run_context_sweep.py` with tiers
+   4,096 and 32,768~~ — done 2026-12-28 (both tiers OK, 3-depth needle PASS;
+   section 8); raw in `results\deepseek-2026-12\gsq-rco\context-sweep\`.
 5. Tuning probes (unmeasured; only if asked): `--moe-cache-mib`,
    `--load-mode none` vs `auto` (the loader itself suggests `--load-mode none`
    when tensor overrides to CPU are active), `--ubatch-size`. Save new
@@ -297,9 +310,8 @@ temperature 0.7 / top-p 0.9).
   none` may be faster with the CPU tensor overrides), and `--ubatch-size` for
   this quant; `--moe-cache-mib auto` was rejected by b13400 for `UD-IQ3_XXS`
   and is not used here.
-- Calibrated 4K/32K context sweep with the 3-depth multi-needle gate, filled
-  context decode and warm prefix append (started 2026-12-28 06:58; result
-  pending).
+- Contexts above 32,768 tokens (server ctx 32,768), quantised KV cache and
+  concurrent requests (single slot) are untested.
 - Thinking-on six-problem arm, vision input (`-Vision` is loaded but not yet
   exercised) and DSpark (`-Draft` not downloaded).
 - Whether the isolated Strata 0.2.13 `strata-dsv41` engine (which listed a

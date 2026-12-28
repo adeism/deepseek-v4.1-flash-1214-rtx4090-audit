@@ -182,9 +182,10 @@ The 128K tier was started separately and intentionally stopped once the scope de
 ## 6. New Arm — ISTA-DASLab GSQ-RCO IQ1_M on llama.cpp (measured 2026-12-28, quick suite)
 
 **Status: measured with the llama.cpp quick suite; cross-engine correctness
-gate passed 2026-12-28; calibrated 4K/32K context sweep started the same day
-(pending).** Kept separate from the tables above: different quant and memory
-layout, not a controlled A/B. Raw: `results/deepseek-2026-12/gsq-rco/`.
+gate passed 2026-12-28; calibrated 4K/32K context sweep passed both tiers
+(3-depth multi-needle all PASS).** Kept separate from the tables above:
+different quant and memory layout, not a controlled A/B. Raw:
+`results/deepseek-2026-12/gsq-rco/`.
 
 | Dimension | `llama.cpp` b13400 + ISTA-DASLab GSQ-RCO `IQ1_M` |
 |---|---|
@@ -196,4 +197,5 @@ layout, not a controlled A/B. Raw: `results/deepseek-2026-12/gsq-rco/`.
 | **Measured memory** | Peak VRAM **19,020 MiB** / min free 5,119 MiB; idle loaded 18,926 / 5,213. Peak RAM **112.27 GiB** used / min **15.42 GiB** available; idle loaded 108.94 / 18.76; llama WS peak 74,006.8 MiB. GPU power peak 136.79 W, 49 °C. Log: `pinned 61256.25 of 109552.50 MiB of mmap'd weights`; loader hints `--load-mode none`. |
 | **Engine / helpers** | llama.cpp b13400 (`C:\Users\MSI\qwen4-a3b-bench\llama-b13400\llama-server.exe`, `--ple`/`--shard`) via `scripts/gsq-rco/start_gsq_rco.ps1`; flags carried over from the `UD-IQ3_XXS` profile (untuned). Port 18097, PID 64404 left running 2026-12-28. |
 | **Historical note** | `UD-IQ3_XXS` deleted 2026-12-28 to free disk space (D: 39.22 → 406.84 GiB free; 190.63 GiB after the GSQ-RCO download); its measured rows above remain the historical record. ISTA-DAS-Coder (1017 set) untouched; 1017 Engram not used for 1214. |
-| **Pending** | Calibrated context sweep (`run_context_sweep.py --tiers 4096 32768`, started 2026-12-28 06:58), thinking-on six-problem, vision input, DSpark, tuning probes (`--load-mode none`, MoE cache, ubatch). |
+| **Context curve (calibrated sweep, 2026-12-28)** | **4K tier** (actual prompt 2,052 tokens, 50.1% capped by reserve): cold prefill **57.77 tok/s / 35.55 s TTFT**, filled-context decode **4.22 tok/s**, warm +881 token append 27.13 s TTFT / 4.28 tok/s, 10%/50%/90% needle PASS. **32K tier** (actual prompt 30,281 tokens, 92.41%): cold prefill **97.79 tok/s / 309.72 s TTFT**, filled-context decode **4.94 tok/s** (256 completion, `length`), warm +864 token append 30.75 s TTFT / 4.11 tok/s, 10%/50%/90% needle PASS. VRAM 19,020 / 5,119 MiB throughout; GPU power peak 60.59 W, 51 °C; sweep duration 523.9 s. Raw `context-sweep/context-sweep-20261228-065902.json`. |
+| **Pending** | Thinking-on six-problem, vision input, DSpark, contexts >32,768, quantised KV, tuning probes (`--load-mode none`, MoE cache, ubatch). |

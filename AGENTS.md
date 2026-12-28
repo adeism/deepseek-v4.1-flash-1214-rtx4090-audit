@@ -111,11 +111,19 @@ benchmark artifacts here.
   calibrated context sweep (`run_context_sweep.py --engine gsq-rco-llamacpp
   --tiers 4096 32768 --reasoning-effort off --effort-style deepseek
   --temperature 0.7 --top-p 0.9 --top-k 0 --out-dir
-  results\deepseek-2026-12\gsq-rco\context-sweep --timeout 3600`, dry run
-  targets 2,048 / 30,146 tokens) was started 2026-12-28 06:58 local and is
-  pending; thinking-on six-problem, vision input, DSpark and tuning probes
-  are still pending. Launcher flags are the untuned UD-IQ3_XXS profile
-  carried over.
+  results\deepseek-2026-12\gsq-rco\context-sweep --timeout 3600`, raw
+  `context-sweep-20261228-065902.json`/`.md`, run 06:59:02-07:07:46 local,
+  523.9 s) **passed both tiers with 3-depth multi-needle all PASS**: 4K =
+  2,052 actual prompt tokens (50.1%, capped by reserve), cold prefill
+  57.77 tok/s / 35.55 s TTFT, filled decode 4.22 tok/s, warm +881 tokens
+  27.13 s TTFT / 4.28 tok/s; 32K = 30,281 tokens (92.41%), cold prefill
+  97.79 tok/s / 309.72 s TTFT, filled decode 4.94 tok/s (256 completion,
+  `length`), warm +864 tokens 30.75 s TTFT / 4.11 tok/s; needle JSON and
+  `WARM_ACK` on both; VRAM 19,020 / 5,119 MiB throughout, GPU power peak
+  60.59 W, 51 C. Evidence copies in that folder: server log `.txt`, launch
+  JSON, engine version `.txt`. Remaining untested: thinking-on six-problem,
+  vision input, DSpark, contexts >32,768, quantised KV, tuning probes.
+  Launcher flags are the untuned UD-IQ3_XXS profile carried over.
 - **GSQ-RCO upstream model-card numbers (upstream, not local):** task avg /
   recovery of base: `IQ1_S` 1.50 bpw, 103.84 GB backbone, 214.44 GB total,
   92.81 / 98.9%; `IQ1_M` 1.75 bpw, 121.04 GB backbone, 231.64 GB total,
@@ -323,7 +331,10 @@ Config: `--load-mode auto --lazy-mode on -ot per_layer_token_embd.weight=CPU
 - `results/deepseek-2026-12/` - existing llama.cpp suite/probes plus new live
   2026-12-20 harness outputs under `strata-coder/` (existing raw files
   untouched; never overwrite/delete old results; add timestamped descriptive
-  files).
+  files). The 2026-12-28 GSQ-RCO IQ1_M outputs live under `gsq-rco/`
+  (smoke/suite JSON/CSV/samples, `cross-engine-eval-...json`,
+  `context-sweep/` with sweep JSON/MD + copied server log/launch JSON/engine
+  version).
 - `results/strata-patched-2026-12/` - raw patched-Strata suite
   (`strata-suite-20261219-174931.{json,csv}` + `-samples.csv`).
 - `results/strata-coder-2026-12/` - raw Coder suite, thinking-on six-problem,
@@ -554,12 +565,10 @@ reporting rule:
   `D:\Strata0213\build_dsv41.bat` (CUDA 12.9, ~1 min incremental), then
   regenerate the patch with `git -C D:\Strata0213\src\strata diff`; verify
   with `tools/dsv41/smoke.py` before restarting the server (stop Swift first).
-- Candidate next steps (unmeasured; only if user asks): collect/record the
-  calibrated context sweep started on 2026-12-28 06:58 (`run_context_sweep.py
-  --tiers 4096 32768`, out-dir
-  `results\deepseek-2026-12\gsq-rco\context-sweep\`; 30K-token prefill is about
-  9 minutes at 54 tok/s), tune `--moe-cache-mib` / `--load-mode none` (loader
-  hint) / ubatch for `IQ1_M`, test thinking-on six-problem and vision input;
+- Candidate next steps (unmeasured; only if user asks): tune
+  `--moe-cache-mib` / `--load-mode none` (loader hint) / ubatch for `IQ1_M`
+  with single-variable probes, test thinking-on six-problem and vision input,
+  push context beyond 32,768 (needs a larger `--ctx-size` and fit check);
   optional DSpark draft for 1214 (`download_gsq_rco.ps1 -Draft`, 8.51 GB, not
   downloaded — will compete with the backbone for 24 GB VRAM). Never claim
   these are faster without measuring.

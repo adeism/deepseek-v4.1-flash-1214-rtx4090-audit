@@ -22,10 +22,14 @@ on this machine unless marked upstream.
 > official ISTA-DAS-Coder on Strata 0.2.13 (20.93 tok/s mean). Cross-engine
 > correctness gate: **all checks passed** (identity, `391`, strict JSON,
 > `is_prime` 6/6; 3 × max 1024-token decode **5.23 / 5.63 / 6.07 tok/s**, mean
-> 5.65, 408/449/549 completion tokens, finish `stop`). The calibrated 4K/32K
-> context sweep was started the same day (result pending). The `UD-IQ3_XXS`
-> and Coder numbers below were measured before the deletion and remain the
-> historical record. Details: [docs/engines/gsq-rco-iq1_m.md](docs/engines/gsq-rco-iq1_m.md).
+> 5.65, 408/449/549 completion tokens, finish `stop`). Calibrated 4K/32K
+> context sweep: **both tiers OK, 3-depth multi-needle all PASS** (4K: 2,052
+> prompt tokens, cold prefill 57.77 tok/s / 35.55 s TTFT, filled decode 4.22
+> tok/s; 32K: 30,281 tokens = 92.41%, prefill 97.79 tok/s / 309.72 s TTFT,
+> filled decode 4.94 tok/s, warm +864 token append 30.75 s TTFT; VRAM peak
+> 19,020 MiB / 5,119 MiB free). The `UD-IQ3_XXS` and Coder numbers below were
+> measured before the deletion and remain the historical record. Details:
+> [docs/engines/gsq-rco-iq1_m.md](docs/engines/gsq-rco-iq1_m.md).
 
 **Verdict:** `UD-IQ3_XXS` is the highest-quality DeepSeek-V4.1-Flash-1214 quant
 whose documented memory footprint fits this PC, and it **loads and answers
@@ -249,13 +253,22 @@ special-token leak, 7.09 s), `17×23 = 391` (4.55 s), strict JSON valid
 (37.34 s), `is_prime` 6/6 (24.16 s), baseline decode 3 × max 1024 tokens
 finishing `stop` at **408 / 449 / 549 completion tokens: 5.23 / 5.63 / 6.07
 tok/s (mean 5.65)**, wall 88.59 / 89.59 / 99.92 s, TTFT 10.83 / 10.08 /
-9.70 s. The calibrated context sweep (`run_context_sweep.py --tiers 4096
-32768`) was started at 06:58 local into
-`results/deepseek-2026-12/gsq-rco/context-sweep/` (result pending);
-thinking-on six-problem, vision input, DSpark and tuning probes are still
-untested. The launcher flags are the `UD-IQ3_XXS` starting profile, not tuned
-for this quant. Full report, file hashes and remaining plan:
-[docs/engines/gsq-rco-iq1_m.md](docs/engines/gsq-rco-iq1_m.md).
+9.70 s.
+
+Calibrated context sweep (`run_context_sweep.py --tiers 4096 32768`, run
+06:59:02–07:07:46 local, raw in `results/deepseek-2026-12/gsq-rco/context-sweep/`):
+**both tiers OK, 3-depth multi-needle (10%/50%/90%) all PASS**, needle JSON
+and `WARM_ACK` returned on both tiers. 4K: actual prompt 2,052 tokens (50.1%,
+capped by reserve), cold prefill **57.77 tok/s / 35.55 s TTFT**, filled-context
+decode **4.22 tok/s**, warm +881 token append 27.13 s TTFT / 4.28 tok/s.
+32K: actual prompt 30,281 tokens (92.41%), cold prefill **97.79 tok/s /
+309.72 s TTFT**, filled-context decode **4.94 tok/s** (256 completion,
+`length`), warm +864 token append 30.75 s TTFT / 4.11 tok/s. VRAM peak
+19,020 MiB / min free 5,119 MiB throughout; GPU power peak 60.59 W, 51 °C.
+Thinking-on six-problem, vision input, DSpark, contexts above 32,768 and
+tuning probes are still untested. The launcher flags are the `UD-IQ3_XXS`
+starting profile, not tuned for this quant. Full report, file hashes and
+remaining plan: [docs/engines/gsq-rco-iq1_m.md](docs/engines/gsq-rco-iq1_m.md).
 
 ## How to run
 
@@ -370,9 +383,9 @@ readiness, `/health`, and VRAM ≥ 5,000 MiB.
 - `docs/engines/gsq-rco-iq1_m.md` - GSQ-RCO IQ1_M report: revision, file
   sizes/hashes, quant selection, dependency audit, launch profile, measured
   quick-suite results and remaining measurement plan.
-- `results/deepseek-2026-12/gsq-rco/` - raw GSQ-RCO IQ1_M results (smoke and
+- `results/deepseek-2026-12/gsq-rco/` - raw GSQ-RCO IQ1_M results: smoke and
   quick-suite JSON/CSV/samples, cross-engine eval JSON, and `context-sweep/`
-  when the calibrated sweep finishes).
+  (sweep JSON/MD plus copied server log, launch JSON and engine version).
 - `results/deepseek-2026-12/` - raw llama.cpp final-suite JSON/CSV/samples plus
   tuning-probe JSON/CSV sets; new live harness outputs under
   `results/deepseek-2026-12/strata-coder/`.
@@ -449,10 +462,11 @@ plus `deepseek-v4.1-flash-shared\`.
   The `IQ1_M` upstream quality row (94.00 task avg, 100.2% recovery) is the
   model card's number, not a local benchmark. The cross-engine correctness
   gate passed 2026-12-28 (all checks; 3 × 1024-token decode 5.23 / 5.63 / 6.07
-  tok/s, mean 5.65); the calibrated 4K/32K context sweep was started the same
-  day (result pending). Thinking-on six-problem, vision input, DSpark and
-  tuning probes are not tested; other 1-bit/2-bit DeepSeek sets beyond `IQ1_M`
-  are untested here.
+  tok/s, mean 5.65) and the calibrated 4K/32K context sweep passed both tiers
+  (3-depth needle all PASS; 32K cold prefill 97.79 tok/s / 309.72 s TTFT,
+  filled decode 4.94 tok/s). Thinking-on six-problem, vision input, DSpark,
+  contexts >32,768 and tuning probes are not tested; other 1-bit/2-bit
+  DeepSeek sets beyond `IQ1_M` are untested here.
 - **Coder is fast but weaker on general reasoning in this quick suite:**
   six-problem thinking-off 1/6 vs 3/6 for `UD-IQ3_XXS`; thinking-on 6/6 but
   69.62 s. Identity answered "I am Claude, developed by Anthropic." The code
